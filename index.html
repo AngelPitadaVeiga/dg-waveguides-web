@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bend a Wave</title>
+<meta name="description" content="Electromagnetic pulses in 2D waveguides, simulated live in your browser with a leapfrog isogeometric discontinuous Galerkin scheme.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 22 C9 22 10 10 16 10 S23 22 29 22' fill='none' stroke='%230b5c8e' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --card: #ffffff;
+    --ink: #1c1d1f;
+    --muted: #63666b;
+    --line: #e2e0da;
+    --accent: #0b5c8e;
+    --accent-ink: #ffffff;
+    --soft: #e7f0f6;
+    --s-inc: #8a8d93;
+    --s-out: #0b5c8e;
+    --s-ref: #c2410c;
+    --s-ex: #1c1d1f;
+    --warn: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121416;
+      --card: #1b1e21;
+      --ink: #e9eaec;
+      --muted: #9ea3a9;
+      --line: #2d3136;
+      --accent: #5fb0e8;
+      --accent-ink: #0d1114;
+      --soft: #1d2a35;
+      --s-inc: #8d9298;
+      --s-out: #5fb0e8;
+      --s-ref: #f08a4b;
+      --s-ex: #e9eaec;
+      --warn: #ff8a80;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121416; --card: #1b1e21; --ink: #e9eaec; --muted: #9ea3a9; --line: #2d3136;
+    --accent: #5fb0e8; --accent-ink: #0d1114; --soft: #1d2a35;
+    --s-inc: #8d9298; --s-out: #5fb0e8; --s-ref: #f08a4b; --s-ex: #e9eaec; --warn: #ff8a80;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+  header { padding: 22px 0 6px; }
+  @media (max-width: 480px) { .lead { font-size: 15px; } header { padding-top: 16px; } }
+  .kicker { color: var(--accent); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; margin: 0; }
+  h1 { font-size: clamp(28px, 7vw, 40px); line-height: 1.1; margin: 6px 0 10px; letter-spacing: -0.01em; }
+  .lead { color: var(--muted); margin: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
+  .card h2 { font-size: 17px; margin: 0 0 10px; }
+  .fieldbox { display: flex; justify-content: center; }
+  canvas { display: block; max-width: 100%; }
+  .readout { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .readout b { color: var(--ink); font-weight: 600; }
+  .colorbar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .colorbar .bar { flex: 1; height: 8px; border-radius: 4px; }
+  #status { min-height: 1.5em; font-size: 14px; margin-top: 6px; }
+  #status.warn { color: var(--warn); font-weight: 600; }
+  .tabs { display: flex; gap: 6px; margin: 4px 0 8px; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; padding: 7px 12px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+  .legend span.dashed::before { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
+  .ctl { margin: 14px 0; }
+  .ctl:first-child { margin-top: 0; }
+  .ctl label, .ctl .lbl { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; margin-bottom: 6px; }
+  .ctl output { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .ctl .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .ctl.disabled { opacity: .45; }
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+  .bar-actions {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-top: 1px solid var(--line);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .bar-actions .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 10px; }
+  .btn { flex: 1; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; padding: 12px; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); flex: 2; }
+  ul.try { padding-left: 1.1em; margin: 0; }
+  ul.try li { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  footer { text-align: center; font-size: 13px; color: var(--muted); padding: 10px 0 24px; }
+  a { color: var(--accent); }
+  .theme-toggle { float: right; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button class="theme-toggle" id="theme" type="button" aria-label="Switch light or dark theme">Theme</button>
+    <p class="kicker">Maxwell · isogeometric DG</p>
+    <h1>Bend a wave</h1>
+    <p class="lead">A pulse of light enters a metallic waveguide and has to follow the bend.
+    The simulation runs live on your phone, with the same discontinuous Galerkin scheme
+    used in our research codes.</p>
+  </header>
+
+  <section class="card" aria-label="Results">
+    <div class="fieldbox"><canvas id="field" role="img" aria-label="Field in the waveguide"></canvas></div>
+    <div class="colorbar"><span id="cb-min">−1</span><div class="bar" id="cb-bar"></div><span id="cb-max">1</span></div>
+    <div class="readout"><span id="t-readout">t = <b>0.0</b></span><span id="dt-readout"></span></div>
+    <div id="status" aria-live="polite"></div>
+
+    <div class="tabs">
+      <div class="seg" role="group" aria-label="Chart">
+        <button type="button" data-chart="ports" aria-pressed="true">Ports</button>
+        <button type="button" data-chart="energy" aria-pressed="false">Energy</button>
+        <button type="button" data-chart="jump" aria-pressed="false">Interface jumps</button>
+      </div>
+    </div>
+    <canvas id="chart" role="img" aria-label="Time series"></canvas>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card" aria-label="Parameters">
+    <h2>Parameters</h2>
+    <div class="ctl">
+      <div class="lbl">Guide</div>
+      <div class="seg" role="group" aria-label="Guide">
+        <button type="button" data-geo="straight" aria-pressed="false">Straight</button>
+        <button type="button" data-geo="bend" aria-pressed="true">Bend</button>
+      </div>
+    </div>
+    <div id="bend-ctls">
+      <div class="ctl">
+        <label for="angle">Bend angle <output id="angle-out"></output></label>
+        <input type="range" id="angle" min="10" max="180" step="10" value="90">
+      </div>
+      <div class="ctl">
+        <div class="lbl">Inner radius of the bend</div>
+        <div class="seg" role="group" aria-label="Inner radius">
+          <button type="button" data-r="0.25" aria-pressed="false">Tight 0.25</button>
+          <button type="button" data-r="1" aria-pressed="true">Medium 1</button>
+          <button type="button" data-r="2" aria-pressed="false">Wide 2</button>
+        </div>
+      </div>
+    </div>
+    <div id="straight-ctls" hidden>
+      <div class="row">
+        <div class="ctl">
+          <div class="lbl">Element size h</div>
+          <div class="seg" role="group" aria-label="Element size">
+            <button type="button" data-h="2" aria-pressed="false">1/2</button>
+            <button type="button" data-h="4" aria-pressed="true">1/4</button>
+            <button type="button" data-h="8" aria-pressed="false">1/8</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <div class="lbl">Degree p</div>
+          <div class="seg" role="group" aria-label="Degree">
+            <button type="button" data-p="2" aria-pressed="false">2</button>
+            <button type="button" data-p="3" aria-pressed="true">3</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ctl">
+      <div class="lbl">Numerical flux</div>
+      <div class="seg" role="group" aria-label="Numerical flux">
+        <button type="button" data-flux="centered" aria-pressed="false">Centered</button>
+        <button type="button" data-flux="upwind" aria-pressed="true">Upwind</button>
+      </div>
+    </div>
+    <div class="ctl" id="alpha-ctl">
+      <label for="alpha">Upwind weight α <output id="alpha-out"></output></label>
+      <input type="range" id="alpha" min="0" max="2" step="0.05" value="1">
+      <div class="hint">Penalty of the jumps of E and H across the patch interfaces.</div>
+    </div>
+    <div class="ctl">
+      <label for="cfl">Time step Δt / Δt<sub>stable</sub> <output id="cfl-out"></output></label>
+      <input type="range" id="cfl" min="0.1" max="1.5" step="0.05" value="0.9">
+    </div>
+    <div class="ctl">
+      <label for="freq">Pulse frequency ω / ω<sub>c</sub> <output id="freq-out"></output></label>
+      <input type="range" id="freq" min="0.2" max="0.75" step="0.05" value="0.5">
+      <div class="hint">ω<sub>c</sub> = π is the cutoff of the second mode of the guide: below it, only the TEM mode propagates.</div>
+    </div>
+    <div class="ctl">
+      <div class="lbl">Field</div>
+      <div class="seg" role="group" aria-label="Field">
+        <button type="button" data-field="H" aria-pressed="true">H<sub>z</sub></button>
+        <button type="button" data-field="E" aria-pressed="false">|E|</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>What can you try?</h2>
+    <ul class="try">
+      <li><b>Tighten the bend.</b> Bends are surprisingly transparent for this wave: a wide
+        bend lets almost everything through, and even a tight 90° bend reflects only about 1%
+        of the energy back to the entry port (the orange curve, magnified ×10).</li>
+      <li><b>Change the frequency.</b> How much a tight bend reflects depends on the wavelength,
+        compared with the width of the guide and the radius of the bend.</li>
+      <li><b>Centered or upwind?</b> The fields jump across the dashed patch interfaces.
+        The upwind flux damps these jumps (look at <i>Interface jumps</i>), but a larger α
+        forces a smaller stable time step.</li>
+      <li><b>Break it.</b> Push the time step above 1: the leapfrog scheme blows up.</li>
+      <li><b>Straight guide.</b> Here the exact solution is known: the pulse travels
+        undistorted at the speed of light. Coarsen the mesh or lower the degree and watch the
+        numerical pulse fall behind.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Model and method</h2>
+    <p>Maxwell's equations in 2D (fields E<sub>x</sub>, E<sub>y</sub>, H<sub>z</sub>) in a
+    parallel-plate waveguide of width 1 with perfectly conducting walls, in vacuum (speed of
+    light 1). The pulse is the TEM mode, injected through the entry port; both ports absorb
+    the outgoing TEM mode.</p>
+    <p>The guide is split into patches, dashed in the picture. On each patch, the fields are
+    B-splines of degree p in the primal and dual discrete de Rham sequences of isogeometric
+    analysis, with the Hodge operators discretized by the Hodge matrices between both
+    sequences. The fields are discontinuous across the patch interfaces, which are coupled by
+    a centered or an upwind numerical flux. Time stepping: leapfrog.</p>
+    <p class="muted">The matrices are assembled in MATLAB with
+    <a href="https://github.com/rafavzqz/geopdes">GeoPDEs</a>; your browser runs the time loop.</p>
+  </section>
+
+  <footer>
+    <a href="https://github.com/AngelPitadaVeiga/dg-waveguides-web">Source code</a>
+  </footer>
+</main>
+
+<div class="bar-actions">
+  <div class="inner">
+    <button class="btn primary" id="run" type="button">▶ Run</button>
+    <button class="btn" id="reset" type="button">Reset</button>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

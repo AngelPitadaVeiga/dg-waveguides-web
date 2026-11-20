@@ -1,0 +1,545 @@
+{
+  "feed_len": 4,
+  "cases": [
+    {
+      "id": "a000_r1_h2_p2",
+      "file": "case_a000_r1_h2_p2.bin",
+      "angle": 0,
+      "r_in": 1,
+      "h": 0.5,
+      "deg": 2,
+      "bytes": 58992
+    },
+    {
+      "id": "a000_r1_h2_p3",
+      "file": "case_a000_r1_h2_p3.bin",
+      "angle": 0,
+      "r_in": 1,
+      "h": 0.5,
+      "deg": 3,
+      "bytes": 114392
+    },
+    {
+      "id": "a000_r1_h4_p2",
+      "file": "case_a000_r1_h4_p2.bin",
+      "angle": 0,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 2,
+      "bytes": 177824
+    },
+    {
+      "id": "a000_r1_h4_p3",
+      "file": "case_a000_r1_h4_p3.bin",
+      "angle": 0,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 319936
+    },
+    {
+      "id": "a000_r1_h8_p2",
+      "file": "case_a000_r1_h8_p2.bin",
+      "angle": 0,
+      "r_in": 1,
+      "h": 0.125,
+      "deg": 2,
+      "bytes": 618896
+    },
+    {
+      "id": "a000_r1_h8_p3",
+      "file": "case_a000_r1_h8_p3.bin",
+      "angle": 0,
+      "r_in": 1,
+      "h": 0.125,
+      "deg": 3,
+      "bytes": 1.054192E+6
+    },
+    {
+      "id": "a010_r0.25_h4_p3",
+      "file": "case_a010_r0.25_h4_p3.bin",
+      "angle": 10,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 355216
+    },
+    {
+      "id": "a020_r0.25_h4_p3",
+      "file": "case_a020_r0.25_h4_p3.bin",
+      "angle": 20,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 355208
+    },
+    {
+      "id": "a030_r0.25_h4_p3",
+      "file": "case_a030_r0.25_h4_p3.bin",
+      "angle": 30,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 355208
+    },
+    {
+      "id": "a040_r0.25_h4_p3",
+      "file": "case_a040_r0.25_h4_p3.bin",
+      "angle": 40,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 355208
+    },
+    {
+      "id": "a050_r0.25_h4_p3",
+      "file": "case_a050_r0.25_h4_p3.bin",
+      "angle": 50,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 363624
+    },
+    {
+      "id": "a060_r0.25_h4_p3",
+      "file": "case_a060_r0.25_h4_p3.bin",
+      "angle": 60,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 363624
+    },
+    {
+      "id": "a070_r0.25_h4_p3",
+      "file": "case_a070_r0.25_h4_p3.bin",
+      "angle": 70,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 372256
+    },
+    {
+      "id": "a080_r0.25_h4_p3",
+      "file": "case_a080_r0.25_h4_p3.bin",
+      "angle": 80,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 372256
+    },
+    {
+      "id": "a090_r0.25_h4_p3",
+      "file": "case_a090_r0.25_h4_p3.bin",
+      "angle": 90,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 346496
+    },
+    {
+      "id": "a100_r0.25_h4_p3",
+      "file": "case_a100_r0.25_h4_p3.bin",
+      "angle": 100,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 407320
+    },
+    {
+      "id": "a110_r0.25_h4_p3",
+      "file": "case_a110_r0.25_h4_p3.bin",
+      "angle": 110,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 407320
+    },
+    {
+      "id": "a120_r0.25_h4_p3",
+      "file": "case_a120_r0.25_h4_p3.bin",
+      "angle": 120,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 407320
+    },
+    {
+      "id": "a130_r0.25_h4_p3",
+      "file": "case_a130_r0.25_h4_p3.bin",
+      "angle": 130,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 407312
+    },
+    {
+      "id": "a140_r0.25_h4_p3",
+      "file": "case_a140_r0.25_h4_p3.bin",
+      "angle": 140,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 424552
+    },
+    {
+      "id": "a150_r0.25_h4_p3",
+      "file": "case_a150_r0.25_h4_p3.bin",
+      "angle": 150,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 424552
+    },
+    {
+      "id": "a160_r0.25_h4_p3",
+      "file": "case_a160_r0.25_h4_p3.bin",
+      "angle": 160,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 424552
+    },
+    {
+      "id": "a170_r0.25_h4_p3",
+      "file": "case_a170_r0.25_h4_p3.bin",
+      "angle": 170,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 424544
+    },
+    {
+      "id": "a180_r0.25_h4_p3",
+      "file": "case_a180_r0.25_h4_p3.bin",
+      "angle": 180,
+      "r_in": 0.25,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 442176
+    },
+    {
+      "id": "a010_r1_h4_p3",
+      "file": "case_a010_r1_h4_p3.bin",
+      "angle": 10,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 355200
+    },
+    {
+      "id": "a020_r1_h4_p3",
+      "file": "case_a020_r1_h4_p3.bin",
+      "angle": 20,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 355200
+    },
+    {
+      "id": "a030_r1_h4_p3",
+      "file": "case_a030_r1_h4_p3.bin",
+      "angle": 30,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 363616
+    },
+    {
+      "id": "a040_r1_h4_p3",
+      "file": "case_a040_r1_h4_p3.bin",
+      "angle": 40,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 372240
+    },
+    {
+      "id": "a050_r1_h4_p3",
+      "file": "case_a050_r1_h4_p3.bin",
+      "angle": 50,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 381056
+    },
+    {
+      "id": "a060_r1_h4_p3",
+      "file": "case_a060_r1_h4_p3.bin",
+      "angle": 60,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 390056
+    },
+    {
+      "id": "a070_r1_h4_p3",
+      "file": "case_a070_r1_h4_p3.bin",
+      "angle": 70,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 399248
+    },
+    {
+      "id": "a080_r1_h4_p3",
+      "file": "case_a080_r1_h4_p3.bin",
+      "angle": 80,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 408640
+    },
+    {
+      "id": "a090_r1_h4_p3",
+      "file": "case_a090_r1_h4_p3.bin",
+      "angle": 90,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 383648
+    },
+    {
+      "id": "a100_r1_h4_p3",
+      "file": "case_a100_r1_h4_p3.bin",
+      "angle": 100,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 442168
+    },
+    {
+      "id": "a110_r1_h4_p3",
+      "file": "case_a110_r1_h4_p3.bin",
+      "angle": 110,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 460160
+    },
+    {
+      "id": "a120_r1_h4_p3",
+      "file": "case_a120_r1_h4_p3.bin",
+      "angle": 120,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 460160
+    },
+    {
+      "id": "a130_r1_h4_p3",
+      "file": "case_a130_r1_h4_p3.bin",
+      "angle": 130,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 478560
+    },
+    {
+      "id": "a140_r1_h4_p3",
+      "file": "case_a140_r1_h4_p3.bin",
+      "angle": 140,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 478552
+    },
+    {
+      "id": "a150_r1_h4_p3",
+      "file": "case_a150_r1_h4_p3.bin",
+      "angle": 150,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 497328
+    },
+    {
+      "id": "a160_r1_h4_p3",
+      "file": "case_a160_r1_h4_p3.bin",
+      "angle": 160,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 497328
+    },
+    {
+      "id": "a170_r1_h4_p3",
+      "file": "case_a170_r1_h4_p3.bin",
+      "angle": 170,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 516488
+    },
+    {
+      "id": "a180_r1_h4_p3",
+      "file": "case_a180_r1_h4_p3.bin",
+      "angle": 180,
+      "r_in": 1,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 516488
+    },
+    {
+      "id": "a010_r2_h4_p3",
+      "file": "case_a010_r2_h4_p3.bin",
+      "angle": 10,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 355200
+    },
+    {
+      "id": "a020_r2_h4_p3",
+      "file": "case_a020_r2_h4_p3.bin",
+      "angle": 20,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 363616
+    },
+    {
+      "id": "a030_r2_h4_p3",
+      "file": "case_a030_r2_h4_p3.bin",
+      "angle": 30,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 381056
+    },
+    {
+      "id": "a040_r2_h4_p3",
+      "file": "case_a040_r2_h4_p3.bin",
+      "angle": 40,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 399248
+    },
+    {
+      "id": "a050_r2_h4_p3",
+      "file": "case_a050_r2_h4_p3.bin",
+      "angle": 50,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 418216
+    },
+    {
+      "id": "a060_r2_h4_p3",
+      "file": "case_a060_r2_h4_p3.bin",
+      "angle": 60,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 427992
+    },
+    {
+      "id": "a070_r2_h4_p3",
+      "file": "case_a070_r2_h4_p3.bin",
+      "angle": 70,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 448104
+    },
+    {
+      "id": "a080_r2_h4_p3",
+      "file": "case_a080_r2_h4_p3.bin",
+      "angle": 80,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 468984
+    },
+    {
+      "id": "a090_r2_h4_p3",
+      "file": "case_a090_r2_h4_p3.bin",
+      "angle": 90,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 456072
+    },
+    {
+      "id": "a100_r2_h4_p3",
+      "file": "case_a100_r2_h4_p3.bin",
+      "angle": 100,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 516488
+    },
+    {
+      "id": "a110_r2_h4_p3",
+      "file": "case_a110_r2_h4_p3.bin",
+      "angle": 110,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 536016
+    },
+    {
+      "id": "a120_r2_h4_p3",
+      "file": "case_a120_r2_h4_p3.bin",
+      "angle": 120,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 536016
+    },
+    {
+      "id": "a130_r2_h4_p3",
+      "file": "case_a130_r2_h4_p3.bin",
+      "angle": 130,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 555944
+    },
+    {
+      "id": "a140_r2_h4_p3",
+      "file": "case_a140_r2_h4_p3.bin",
+      "angle": 140,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 576240
+    },
+    {
+      "id": "a150_r2_h4_p3",
+      "file": "case_a150_r2_h4_p3.bin",
+      "angle": 150,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 596944
+    },
+    {
+      "id": "a160_r2_h4_p3",
+      "file": "case_a160_r2_h4_p3.bin",
+      "angle": 160,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 618008
+    },
+    {
+      "id": "a170_r2_h4_p3",
+      "file": "case_a170_r2_h4_p3.bin",
+      "angle": 170,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 639480
+    },
+    {
+      "id": "a180_r2_h4_p3",
+      "file": "case_a180_r2_h4_p3.bin",
+      "angle": 180,
+      "r_in": 2,
+      "h": 0.25,
+      "deg": 3,
+      "bytes": 661312
+    }
+  ]
+}
