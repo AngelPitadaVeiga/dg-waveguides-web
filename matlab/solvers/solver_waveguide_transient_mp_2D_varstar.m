@@ -16,7 +16,8 @@ function [geometry, msh, spaces, output] = solver_waveguide_transient_mp_2D_vars
 %   [geometry, msh, spaces, output] = solver_waveguide_transient_mp_2D_varstar(problem_data, method_data, output_data)
 %
 % problem_data: geo_name (file or array of NURBS structures), entry_port and
-%   exit_port ([patch side] of each port), c_elec_perm and c_magn_perm
+%   exit_port ([patch side] of the sides of each port, one row per side),
+%   c_elec_perm and c_magn_perm
 %   (functions of (x, y, ind), with ind the patch), u_signal (amplitude of the
 %   incident mode, a function of t) and time_end (final time).
 %
@@ -87,8 +88,8 @@ function [geometry, msh, spaces, output] = solver_waveguide_transient_mp_2D_vars
     npatch = numel(geometry);
     bnd_ptc  = [boundaries.patches];
     bnd_side = [boundaries.faces];
-    entry_side = find(bnd_ptc == entry_port(1) & bnd_side == entry_port(2));
-    exit_side  = find(bnd_ptc == exit_port(1) & bnd_side == exit_port(2));
+    entry_side = find(ismember([bnd_ptc(:) bnd_side(:)], entry_port, 'rows'))';
+    exit_side  = find(ismember([bnd_ptc(:) bnd_side(:)], exit_port, 'rows'))';
     port_sides = [entry_side exit_side];
     [msh, spaces, mod_v] = sp_derham_mp(geometry, boundaries, interfaces, boundary_interfaces, method_data, port_sides);
 

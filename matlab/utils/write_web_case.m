@@ -6,11 +6,13 @@ function write_web_case(file_name, web, vis, meta)
 % vectors, the list of arrays with their type, offset (in bytes, from the end
 % of the header) and length, the sparse matrices in CSR format (row pointers,
 % columns and values, zero based), the univariate Hodge matrices (dense, by
-% columns) and the visualization data of each patch.
+% columns), the visualization data of each patch and, for the locally implicit
+% scheme, the offsets of the dofs of every patch and the partition of the patches.
 %
 %   write_web_case(file_name, web, vis, meta)
 %
-% web:  output.web of solver_waveguide_transient_mp_2D_varstar
+% web:  output.web of solver_waveguide_transient_mp_2D_varstar or of
+%       solver_waveguide_li_mp_2D_varstar
 % vis:  output of web_vis_data
 % meta: structure with the data of the case, written as is in the header
 
@@ -57,6 +59,18 @@ function write_web_case(file_name, web, vis, meta)
         end
         hdr.hodge.(names{k}) = struct('ncomp', cellfun(@numel, K_mp(:)'), 'sizes', sizes);
         arrays(end+1, :) = {names{k}, 'float64', vals};
+    end
+
+    % Offsets of the dofs of every patch (zero based, with the number of dofs at
+    % the end) and partition of the patches (one based), for the locally implicit scheme
+    if isfield(web, 'dofs')
+        fld = {'D', 'E', 'B', 'H'};
+        for k = 1:numel(fld)
+            nd = arrayfun(@(d) numel(d.(fld{k})), web.dofs);
+            hdr.patch_dofs.(fld{k}) = [0, cumsum(nd)];
+        end
+        hdr.part = struct('explicit', {web.part.explicit}, 'implicit', {web.part.implicit}, ...
+            'neighbours', {web.part.neighbours});
     end
 
     % Visualization data of each patch

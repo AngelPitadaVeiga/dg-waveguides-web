@@ -13,10 +13,12 @@
 </head>
 <body>
 <h1>Check of the JavaScript time loop against MATLAB</h1>
-<p>Runs the case and the parameters of <code>tests/reference.json</code>, written by
+<p>Runs the cases and the parameters of <code>tests/reference.json</code> (leapfrog scheme)
+and <code>tests/reference_li.json</code> (locally implicit scheme), written by
 <code>matlab/experiments/main_web_reference.m</code>, and compares the amplitudes on the
 ports, the energy and the final fields with those of
-<code>solver_waveguide_transient_mp_2D_varstar</code>.</p>
+<code>solver_waveguide_transient_mp_2D_varstar</code> and
+<code>solver_waveguide_li_mp_2D_varstar</code>.</p>
 <pre id="out">Running...</pre>
 <script type="module">
 import { loadCase, createSim, step } from '../js/varstar2d.js';
@@ -34,36 +36,40 @@ function relErr(a, b) {
     return num/den;
 }
 
-const ref = await (await fetch('reference.json')).json();
-const cs  = await loadCase('../data/' + ref.case_file);
-const u   = (t) => Math.sin(ref.omega*(t - ref.t0))*Math.exp(-(((t - ref.t0)/ref.sigma)**2));
-const sim = createSim(cs, ref.time_step, ref.flux === 'upwind' ? ref.upw_alpha : 0, u);
-
-const t0 = performance.now();
-for (let n = 0; n < ref.n_steps; n++) {
-    step(sim);
-}
-const ms = performance.now() - t0;
-
-const E_full = new Float64Array(ref.E_end.length);
-cs.int_dofs_Xh1_primal.forEach((g, i) => { E_full[g] = sim.Eh[i]; });
-
-const res = [
-    ['c_entry', relErr(sim.c_entry, ref.c_entry)],
-    ['c_exit',  relErr(sim.c_exit, ref.c_exit)],
-    ['energy',  relErr(sim.energy, ref.energy)],
-    ['E_end',   relErr(E_full, ref.E_end)],
-    ['H_end',   relErr(sim.Hh, ref.H_end)],
-];
-log(`Case ${ref.case_file}: nE = ${cs.nE}, nH = ${cs.nH}, ${ref.n_steps} steps in ${ms.toFixed(0)} ms (${(1000*ms/ref.n_steps).toFixed(1)} us per step)`);
-log('');
 let ok = true;
-for (const [name, e] of res) {
-    const pass = e < 1e-8;
-    ok = ok && pass;
-    log(`${name.padEnd(8)} max relative difference ${e.toExponential(2)}  <span class="${pass ? 'ok' : 'fail'}">${pass ? 'OK' : 'FAIL'}</span>`);
+for (const file of ['reference.json', 'reference_li.json']) {
+    const ref = await (await fetch(file)).json();
+    const cs  = await loadCase('../data/' + ref.case_file);
+    const u   = (t) => Math.sin(ref.omega*(t - ref.t0))*Math.exp(-(((t - ref.t0)/ref.sigma)**2));
+    const sim = createSim(cs, ref.time_step, ref.flux === 'upwind' ? ref.upw_alpha : 0, u, ref.scheme, ref.cg_tol);
+
+    const t0 = performance.now();
+    for (let n = 0; n < ref.n_steps; n++) {
+        step(sim);
+    }
+    const ms = performance.now() - t0;
+
+    const E_full = new Float64Array(ref.E_end.length);
+    cs.int_dofs_Xh1_primal.forEach((g, i) => { E_full[g] = sim.Eh[i]; });
+
+    const res = [
+        ['c_entry', relErr(sim.c_entry, ref.c_entry)],
+        ['c_exit',  relErr(sim.c_exit, ref.c_exit)],
+        ['energy',  relErr(sim.energy, ref.energy)],
+        ['E_end',   relErr(E_full, ref.E_end)],
+        ['H_end',   relErr(sim.Hh, ref.H_end)],
+    ];
+    log(`Case ${ref.case_file}, ${ref.scheme} scheme: nE = ${cs.nE}, nH = ${cs.nH}, ${ref.n_steps} steps in ${ms.toFixed(0)} ms (${(1000*ms/ref.n_steps).toFixed(1)} us per step)`);
+    if (ref.scheme === 'li') {
+        log(`Conjugate gradient: ${(sim.iter_cg/ref.n_steps).toFixed(1)} iterations per step`);
+    }
+    for (const [name, e] of res) {
+        const pass = e < 1e-8;
+        ok = ok && pass;
+        log(`${name.padEnd(8)} max relative difference ${e.toExponential(2)}  <span class="${pass ? 'ok' : 'fail'}">${pass ? 'OK' : 'FAIL'}</span>`);
+    }
+    log('');
 }
-log('');
 log(ok ? '<span class="ok">All checks passed</span>' : '<span class="fail">Some checks failed</span>');
 </script>
 </body>

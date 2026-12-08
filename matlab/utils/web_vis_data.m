@@ -9,7 +9,8 @@ function vis = web_vis_data(geometry, spaces, nsub, n_pts_elem)
 %
 %   vis = web_vis_data(geometry, spaces, nsub, n_pts_elem)
 %
-% nsub:       cell array with the number of elements of each patch per direction
+% nsub:       cell array with the subdivisions of every interval of the knots of
+%             each patch per direction
 % n_pts_elem: points per element and direction (the grid includes the breaks)
 %
 % vis(iptc): npts, xy [2 x npts], jac_inv_t [4 x npts] ordered as
@@ -31,10 +32,12 @@ function vis = web_vis_data(geometry, spaces, nsub, n_pts_elem)
             error('web_vis_data: the global numbering is not the concatenation of the patches');
         end
 
-        % Uniform parametric grid, including the breaks of the elements
+        % Uniform parametric grid, including the breaks of the elements, which
+        % are uniform: nsub subdivisions of every interval of the knots of the geometry
         pts = cell(1, 2);
         for idim = 1:2
-            pts{idim} = linspace(0, 1, n_pts_elem*nsub{iptc}(idim) + 1);
+            nel = nsub{iptc}(idim)*(numel(unique(geometry(iptc).nurbs.knots{idim})) - 1);
+            pts{idim} = linspace(0, 1, n_pts_elem*nel + 1);
         end
         npts = [numel(pts{1}), numel(pts{2})];
 

@@ -1,8 +1,11 @@
-% Reference solution for the check of the web page (../../tests/check.html):
-% the guide with a bend of 90 degrees of the catalog, the upwind flux with
-% upw_alpha = 0.7 and a modulated gaussian pulse, computed with
-% solver_waveguide_transient_mp_2D_varstar. The amplitudes on the ports, the
-% energy and the final fields are written to ../../tests/reference.json.
+% Reference solutions for the check of the web page (../../tests/check.html),
+% with the upwind flux with upw_alpha = 0.7 and a modulated gaussian pulse: the
+% guide with a bend of 90 degrees of the catalog, computed with the leapfrog
+% scheme of solver_waveguide_transient_mp_2D_varstar, and the straight guide
+% with an iris with a window of width 0.4, computed with the locally implicit scheme
+% of solver_waveguide_li_mp_2D_varstar. The amplitudes on the ports, the
+% energy and the final fields are written to ../../tests/reference.json and
+% ../../tests/reference_li.json.
 
 clear
 clc
@@ -49,7 +52,7 @@ output_data.op_energy = 1;
 [~, ~, ~, output] = solver_waveguide_transient_mp_2D_varstar(problem_data, method_data, output_data);
 
 % 7) SAVE OUTPUTS
-ref = struct('case_file', 'case_a090_r1_h4_p3.bin', 'omega', omega, 'sigma', sigma, 't0', t0, ...
+ref = struct('case_file', 'case_a090_r1_h4_p3.bin', 'scheme', 'leapfrog', 'omega', omega, 'sigma', sigma, 't0', t0, ...
     'time_step', method_data.time_step, 'n_steps', numel(output.tvec) - 1, ...
     'flux', method_data.flux, 'upw_alpha', method_data.upw_alpha, ...
     'c_entry', output.c_entry, 'c_exit', output.c_exit, 'energy', output.energy, ...
@@ -58,3 +61,30 @@ fid = fopen(fullfile('..', '..', 'tests', 'reference.json'), 'w');
 fprintf(fid, '%s', jsonencode(ref));
 fclose(fid);
 fprintf('max |c_exit| = %.6f, final energy = %.6e\n', max(abs(output.c_exit)), output.energy(end));
+
+% 8) LOCALLY IMPLICIT SCHEME: STRAIGHT GUIDE WITH ONE IRIS
+iris = struct('iris_d', 0.4, 'iris_t', 0.02, 'iris_x', 2, 'feed_len', 4, 'iris_b', 1, 'iris_c', 0.3, ...
+    'n_trap', 6, 'n_strip', 6, 'n_window', 2);
+geo_params = struct('bend_angle', 0, 'r_in', 1, 'feed_len', 4, 'n_feed', 2, 'n_cross', 8, 'iris', iris);
+[srf, nsub, ports, ~, info] = guide_geometry(geo_params, h);
+problem_data.geo_name   = srf;
+problem_data.entry_port = ports(1, :);
+problem_data.exit_port  = ports(2, :);
+method_data.nsub        = nsub;
+method_data.implicit_patches = info.implicit;
+method_data.cg_tol      = 1e-12;
+method_data.time_step   = 0.004;
+problem_data.time_end   = 30;
+
+[~, ~, ~, output] = solver_waveguide_li_mp_2D_varstar(problem_data, method_data, output_data);
+
+ref = struct('case_file', 'case_a000_r1_h4_p3_n1_t02_d40.bin', 'scheme', 'li', 'cg_tol', method_data.cg_tol, 'omega', omega, 'sigma', sigma, 't0', t0, ...
+    'time_step', method_data.time_step, 'n_steps', numel(output.tvec) - 1, ...
+    'flux', method_data.flux, 'upw_alpha', method_data.upw_alpha, ...
+    'c_entry', output.c_entry, 'c_exit', output.c_exit, 'energy', output.energy, ...
+    'E_end', output.E_end, 'H_end', output.H_end);
+fid = fopen(fullfile('..', '..', 'tests', 'reference_li.json'), 'w');
+fprintf(fid, '%s', jsonencode(ref));
+fclose(fid);
+fprintf('LI: max |c_exit| = %.6f, final energy = %.6e, mean CG iterations %.1f\n', max(abs(output.c_exit)), ...
+    output.energy(end), mean(output.iter_cg));

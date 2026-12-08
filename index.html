@@ -3,47 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bend a Wave</title>
+<title>Guide a Wave</title>
 <meta name="description" content="Electromagnetic pulses in 2D waveguides, simulated live in your browser with a leapfrog isogeometric discontinuous Galerkin scheme.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 22 C9 22 10 10 16 10 S23 22 29 22' fill='none' stroke='%230b5c8e' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
+  /* Palette of the Grupo de Enxeñaría Matemática (as in hematomates) */
   :root {
-    --bg: #f7f6f2;
+    --bg: #fbf8f6;
     --card: #ffffff;
-    --ink: #1c1d1f;
-    --muted: #63666b;
-    --line: #e2e0da;
-    --accent: #0b5c8e;
+    --ink: #1f2228;
+    --muted: #5a6070;
+    --line: #e4dcd8;
+    --accent: #8f0000;
     --accent-ink: #ffffff;
-    --soft: #e7f0f6;
-    --s-inc: #8a8d93;
-    --s-out: #0b5c8e;
-    --s-ref: #c2410c;
-    --s-ex: #1c1d1f;
-    --warn: #b42318;
+    --soft: #f6e7e5;
+    --s-inc: #9aa0aa;
+    --s-out: #8f0000;
+    --s-ref: #d0786f;
+    --s-ex: #1f2228;
+    --warn: #8f0000;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #121416;
-      --card: #1b1e21;
-      --ink: #e9eaec;
-      --muted: #9ea3a9;
-      --line: #2d3136;
-      --accent: #5fb0e8;
-      --accent-ink: #0d1114;
-      --soft: #1d2a35;
+      --bg: #16171b;
+      --card: #1f2127;
+      --ink: #eceef2;
+      --muted: #a3a8b4;
+      --line: #343741;
+      --accent: #ff7a70;
+      --accent-ink: #16171b;
+      --soft: #3a2221;
       --s-inc: #8d9298;
-      --s-out: #5fb0e8;
-      --s-ref: #f08a4b;
-      --s-ex: #e9eaec;
-      --warn: #ff8a80;
+      --s-out: #ff7a70;
+      --s-ref: #e8b4b0;
+      --s-ex: #eceef2;
+      --warn: #ff7a70;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #121416; --card: #1b1e21; --ink: #e9eaec; --muted: #9ea3a9; --line: #2d3136;
-    --accent: #5fb0e8; --accent-ink: #0d1114; --soft: #1d2a35;
-    --s-inc: #8d9298; --s-out: #5fb0e8; --s-ref: #f08a4b; --s-ex: #e9eaec; --warn: #ff8a80;
+    --bg: #16171b; --card: #1f2127; --ink: #eceef2; --muted: #a3a8b4; --line: #343741;
+    --accent: #ff7a70; --accent-ink: #16171b; --soft: #3a2221;
+    --s-inc: #8d9298; --s-out: #ff7a70; --s-ref: #e8b4b0; --s-ex: #eceef2; --warn: #ff7a70;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -51,7 +52,7 @@
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 16px/1.5 "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
   main { max-width: 720px; margin: 0 auto; padding: 0 16px; }
@@ -60,6 +61,14 @@
   .kicker { color: var(--accent); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; margin: 0; }
   h1 { font-size: clamp(28px, 7vw, 40px); line-height: 1.1; margin: 6px 0 10px; letter-spacing: -0.01em; }
   .lead { color: var(--muted); margin: 0; }
+  .byline { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  /* White strip, so that the coloured logos also read in dark mode */
+  .logos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 22px;
+           background: #ffffff; border-radius: 14px; padding: 12px 16px; margin: 14px 0; }
+  .logos img { height: 44px; width: auto; }
+  .logos img.wide { height: 32px; }
+  .geobox { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .geobox p { font-size: 13px; color: var(--muted); margin: 0; text-align: center; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
   .card h2 { font-size: 17px; margin: 0 0 10px; }
   .fieldbox { display: flex; justify-content: center; }
@@ -110,10 +119,12 @@
   <header>
     <button class="theme-toggle" id="theme" type="button" aria-label="Switch light or dark theme">Theme</button>
     <p class="kicker">Maxwell · isogeometric DG</p>
-    <h1>Bend a wave</h1>
-    <p class="lead">A pulse of light enters a metallic waveguide and has to follow the bend.
+    <h1>Guide a wave</h1>
+    <p class="lead">A pulse of light enters a metallic waveguide and has to follow the bend, or to
+    squeeze through an iris.
     The simulation runs live on your phone, with the same discontinuous Galerkin scheme
     used in our research codes.</p>
+    <p class="byline">Angel Pita da Veiga Ramonde · Universidade de Santiago de Compostela</p>
   </header>
 
   <section class="card" aria-label="Results">
@@ -126,15 +137,14 @@
       <div class="seg" role="group" aria-label="Chart">
         <button type="button" data-chart="ports" aria-pressed="true">Ports</button>
         <button type="button" data-chart="energy" aria-pressed="false">Energy</button>
-        <button type="button" data-chart="jump" aria-pressed="false">Interface jumps</button>
       </div>
     </div>
     <canvas id="chart" role="img" aria-label="Time series"></canvas>
     <div class="legend" id="legend"></div>
   </section>
 
-  <section class="card" aria-label="Parameters">
-    <h2>Parameters</h2>
+  <section class="card" aria-label="Physics">
+    <h2>Physics</h2>
     <div class="ctl">
       <div class="lbl">Guide</div>
       <div class="seg" role="group" aria-label="Guide">
@@ -147,15 +157,65 @@
         <label for="angle">Bend angle <output id="angle-out"></output></label>
         <input type="range" id="angle" min="10" max="180" step="10" value="90">
       </div>
-      <div class="ctl">
+      <div class="ctl" id="radius-ctl">
         <div class="lbl">Inner radius of the bend</div>
         <div class="seg" role="group" aria-label="Inner radius">
           <button type="button" data-r="0.25" aria-pressed="false">Tight 0.25</button>
           <button type="button" data-r="1" aria-pressed="true">Medium 1</button>
           <button type="button" data-r="2" aria-pressed="false">Wide 2</button>
         </div>
+        <div class="hint" id="radius-hint" hidden>With irises, the bend has inner radius 1 and angle 90° or 180°.</div>
       </div>
     </div>
+    <div class="ctl">
+      <div class="lbl">Iris</div>
+      <div class="seg" role="group" aria-label="Iris">
+        <button type="button" data-iris="off" aria-pressed="true">Without</button>
+        <button type="button" data-iris="one" aria-pressed="false">One</button>
+        <button type="button" data-iris="two" aria-pressed="false">Two</button>
+      </div>
+      <div class="hint">An iris is a pair of metal plates across the entry of the guide, with a window in the
+      middle. Two irises make a resonant cavity between them.</div>
+    </div>
+    <div id="iris-ctls" hidden>
+      <div class="ctl">
+        <label for="iris-d">Window between the plates <output id="iris-out"></output></label>
+        <input type="range" id="iris-d" min="0.2" max="0.7" step="0.1" value="0.4">
+        <div class="hint">The plates are as high as (1 − window)/2.</div>
+      </div>
+      <div class="ctl">
+        <div class="lbl">Thickness of the plates</div>
+        <div class="seg" role="group" aria-label="Thickness of the plates">
+          <button type="button" data-thick="02" aria-pressed="true">0.02</button>
+          <button type="button" data-thick="05" aria-pressed="false">0.05</button>
+          <button type="button" data-thick="15" aria-pressed="false">0.15</button>
+        </div>
+      </div>
+    </div>
+    <div class="ctl">
+      <div class="lbl">Incident wave</div>
+      <div class="seg" role="group" aria-label="Incident wave">
+        <button type="button" data-wave="pulse" aria-pressed="true">Pulse</button>
+        <button type="button" data-wave="cw" aria-pressed="false">Continuous</button>
+      </div>
+      <div class="hint">A short pulse, or a continuous wave switched on gradually, in four periods.</div>
+    </div>
+    <div class="ctl">
+      <label for="freq">Frequency ω / ω<sub>c</sub> <output id="freq-out"></output></label>
+      <input type="range" id="freq" min="0.2" max="0.75" step="0.05" value="0.5">
+      <div class="hint">ω<sub>c</sub> = π is the cutoff of the second mode of the guide: below it, only the TEM mode propagates.</div>
+    </div>
+    <div class="ctl">
+      <div class="lbl">Field</div>
+      <div class="seg" role="group" aria-label="Field">
+        <button type="button" data-field="H" aria-pressed="true">H<sub>z</sub></button>
+        <button type="button" data-field="E" aria-pressed="false">|E|</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Method">
+    <h2>Method</h2>
     <div id="straight-ctls" hidden>
       <div class="row">
         <div class="ctl">
@@ -175,6 +235,15 @@
         </div>
       </div>
     </div>
+    <p class="hint muted" id="mesh-fixed">Element size h = 1/4 and degree p = 3 (choose them in the straight guide).</p>
+    <div class="ctl" id="scheme-ctl" hidden>
+      <div class="lbl">Time stepping</div>
+      <div class="seg" role="group" aria-label="Time stepping">
+        <button type="button" data-scheme="li" aria-pressed="true">Locally implicit</button>
+        <button type="button" data-scheme="leapfrog" aria-pressed="false">Leapfrog</button>
+      </div>
+      <div class="hint">The window of the iris is a tiny patch. Leapfrog has to follow it with a tiny time step; the locally implicit scheme solves the window and its two neighbours implicitly, and keeps a much larger time step.</div>
+    </div>
     <div class="ctl">
       <div class="lbl">Numerical flux</div>
       <div class="seg" role="group" aria-label="Numerical flux">
@@ -191,16 +260,21 @@
       <label for="cfl">Time step Δt / Δt<sub>stable</sub> <output id="cfl-out"></output></label>
       <input type="range" id="cfl" min="0.1" max="1.5" step="0.05" value="0.9">
     </div>
-    <div class="ctl">
-      <label for="freq">Pulse frequency ω / ω<sub>c</sub> <output id="freq-out"></output></label>
-      <input type="range" id="freq" min="0.2" max="0.75" step="0.05" value="0.5">
-      <div class="hint">ω<sub>c</sub> = π is the cutoff of the second mode of the guide: below it, only the TEM mode propagates.</div>
+  </section>
+
+  <section class="card" aria-label="Patches and mesh">
+    <h2>Patches and mesh</h2>
+    <div class="tabs">
+      <div class="seg" role="group" aria-label="Patches and mesh">
+        <button type="button" data-mesh="patches" aria-pressed="true">Patches</button>
+        <button type="button" data-mesh="mesh" aria-pressed="false">Patches and mesh</button>
+      </div>
     </div>
-    <div class="ctl">
-      <div class="lbl">Field</div>
-      <div class="seg" role="group" aria-label="Field">
-        <button type="button" data-field="H" aria-pressed="true">H<sub>z</sub></button>
-        <button type="button" data-field="E" aria-pressed="false">|E|</button>
+    <div class="geobox">
+      <canvas id="geo" role="img" aria-label="Patches of the guide"></canvas>
+      <div class="geobox" id="zoom-box" hidden>
+        <canvas id="zoom" role="img" aria-label="Zoom around the iris"></canvas>
+        <p id="zoom-caption"></p>
       </div>
     </div>
   </section>
@@ -213,10 +287,19 @@
         of the energy back to the entry port (the orange curve, magnified ×10).</li>
       <li><b>Change the frequency.</b> How much a tight bend reflects depends on the wavelength,
         compared with the width of the guide and the radius of the bend.</li>
-      <li><b>Centered or upwind?</b> The fields jump across the dashed patch interfaces.
-        The upwind flux damps these jumps (look at <i>Interface jumps</i>), but a larger α
-        forces a smaller stable time step.</li>
-      <li><b>Break it.</b> Push the time step above 1: the leapfrog scheme blows up.</li>
+      <li><b>Close the iris.</b> The iris is a pair of metal plates across the guide, before the
+        bend. A narrow window reflects most of the pulse; open it and more energy gets through.</li>
+      <li><b>Leapfrog or locally implicit?</b> With the iris, switch to leapfrog and compare the
+        number of time steps: the thin window forces leapfrog to take several times more steps.</li>
+      <li><b>Filter.</b> With an iris, switch to the continuous wave: watch the standing wave in
+        front of the iris, and change the frequency to see how much power gets through.</li>
+      <li><b>Resonate.</b> With two irises and the continuous wave, look for the frequency at
+        which the cavity between them lets almost all the power through, although each iris
+        alone reflects much of it.</li>
+      <li><b>Centered or upwind?</b> The fields jump across the patch interfaces (see
+        <i>Patches and mesh</i>). The upwind flux damps these jumps, but a larger α forces a
+        smaller stable time step.</li>
+      <li><b>Break it.</b> Push the time step above 1: the scheme blows up.</li>
       <li><b>Straight guide.</b> Here the exact solution is known: the pulse travels
         undistorted at the speed of light. Coarsen the mesh or lower the degree and watch the
         numerical pulse fall behind.</li>
@@ -229,16 +312,27 @@
     parallel-plate waveguide of width 1 with perfectly conducting walls, in vacuum (speed of
     light 1). The pulse is the TEM mode, injected through the entry port; both ports absorb
     the outgoing TEM mode.</p>
-    <p>The guide is split into patches, dashed in the picture. On each patch, the fields are
+    <p>The guide is split into patches (see <i>Patches and mesh</i>). On each patch, the fields are
     B-splines of degree p in the primal and dual discrete de Rham sequences of isogeometric
     analysis, with the Hodge operators discretized by the Hodge matrices between both
     sequences. The fields are discontinuous across the patch interfaces, which are coupled by
-    a centered or an upwind numerical flux. Time stepping: leapfrog.</p>
+    a centered or an upwind numerical flux. Time stepping: leapfrog, or, in the guide with the
+    irises, the locally implicit scheme of Dolean, Fahs, Fezoui and Lanteri: leapfrog in every patch
+    but the window of each iris and its two neighbours, which are advanced with the Crank–Nicolson
+    rule, with their linear
+    system solved by the conjugate gradient method.</p>
     <p class="muted">The matrices are assembled in MATLAB with
     <a href="https://github.com/rafavzqz/geopdes">GeoPDEs</a>; your browser runs the time loop.</p>
   </section>
 
+  <div class="logos">
+    <img src="img/usc.png" alt="Universidade de Santiago de Compostela">
+    <img src="img/citmaga.png" alt="CITMAga">
+    <img src="img/mati.png" class="wide" alt="mat+i, Facultade de Matemáticas e Grupo de Enxeñaría Matemática">
+  </div>
+
   <footer>
+    Angel Pita da Veiga Ramonde · Universidade de Santiago de Compostela<br>
     <a href="https://github.com/AngelPitadaVeiga/dg-waveguides-web">Source code</a>
   </footer>
 </main>

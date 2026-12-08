@@ -1,25 +1,40 @@
-// Drawing of the fields on the curved patches and of the time series, with the
-// Canvas 2D API.
+// Drawing of the fields on the curved patches, of the patches and the mesh, and
+// of the time series, with the Canvas 2D API.
 
 'use strict';
+
+const toArray = (x) => (x === undefined || x === null ? [] : (Array.isArray(x) ? x : [x]));
+
+// Colors of the patches, drawn with transparency
+const PATCH_COLORS = ['#4e79a7', '#f28e2b', '#59a14f', '#e15759', '#76b7b2', '#edc948', '#b07aa1', '#ff9da7'];
+
+// Points per element and direction of the visualization grids (n_pts_elem of
+// main_web_cases and main_web_iris_cases): the lines of the mesh are every
+// N_PTS_ELEM points of the grid
+const N_PTS_ELEM = 4;
 
 // Field ----------------------------------------------------------------------
 
 // Raster of the geometry: for every pixel inside the guide, the triangle of
 // the visualization grid that contains it and its barycentric weights. The
 // vertices are numbered patch after patch, and the canvas keeps the aspect
-// ratio of the geometry.
-export function fieldLayout(canvas, cs, cssWidth, maxHeight) {
+// ratio of the geometry, or of the window view = [xmin, xmax, ymin, ymax]. With
+// withRaster = false, only the vertices in pixels, the outlines and the labels.
+export function fieldLayout(canvas, cs, cssWidth, maxHeight, view = null, withRaster = true) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
-    for (const v of cs.vis) {
-        for (let k = 0; k < v.xy.length; k += 2) {
-            xmin = Math.min(xmin, v.xy[k]);   xmax = Math.max(xmax, v.xy[k]);
-            ymin = Math.min(ymin, v.xy[k+1]); ymax = Math.max(ymax, v.xy[k+1]);
+    if (view) {
+        [xmin, xmax, ymin, ymax] = view;
+    } else {
+        for (const v of cs.vis) {
+            for (let k = 0; k < v.xy.length; k += 2) {
+                xmin = Math.min(xmin, v.xy[k]);   xmax = Math.max(xmax, v.xy[k]);
+                ymin = Math.min(ymin, v.xy[k+1]); ymax = Math.max(ymax, v.xy[k+1]);
+            }
         }
+        const pad = 0.6;
+        xmin -= pad; xmax += pad; ymin -= pad; ymax += pad;
     }
-    const pad = 0.6;
-    xmin -= pad; xmax += pad; ymin -= pad; ymax += pad;
     let cssW = cssWidth;
     let cssH = cssW*(ymax - ymin)/(xmax - xmin);
     if (cssH > maxHeight) {
@@ -86,7 +101,7 @@ export function fieldLayout(canvas, cs, cssWidth, maxHeight) {
     cs.vis.forEach((v, iptc) => {
         const [mu, mv] = v.npts;
         const o = bases[iptc];
-        for (let j = 0; j < mv-1; j++) {
+        for (let j = 0; withRaster && j < mv-1; j++) {
             for (let i = 0; i < mu-1; i++) {
                 const p00 = o + i + mu*j, p10 = p00 + 1, p01 = p00 + mu, p11 = p01 + 1;
                 raster(p00, p10, p11);
@@ -117,11 +132,35 @@ export function fieldLayout(canvas, cs, cssWidth, maxHeight) {
         return { x: px[a] + 0.22*scale*dx/len, y: py[a] + 0.22*scale*dy/len };
     };
     const last = cs.vis.length - 1;
-    const ports = [portLabel(0, 0, 1), portLabel(last, cs.vis[last].npts[0]-1, -1)];
+    let ports = [portLabel(0, 0, 1), portLabel(last, cs.vis[last].npts[0]-1, -1)];
+    if (cs.meta.ports_xy) {
+        // Centre of each port and outer normal
+        ports = cs.meta.ports_xy.map(([x, y, nx, ny]) => {
+            const [a, b] = toPx(x, y);
+            return { x: a + 4*dpr*nx, y: b - 4*dpr*ny, align: nx < 0 ? 'right' : (nx > 0 ? 'left' : 'center') };
+        });
+    }
 
-    const img = canvas.getContext('2d').createImageData(W, H);
+    // Labels of the patches at the centre of their outline, the implicit
+    // patches of the locally implicit scheme (zero based) and the metal plates
+    const labels = outlines.map((pts) => {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const p of pts) {
+            x0 = Math.min(x0, px[p]); x1 = Math.max(x1, px[p]);
+            y0 = Math.min(y0, py[p]); y1 = Math.max(y1, py[p]);
+        }
+        return { x: 0.5*(x0 + x1), y: 0.5*(y0 + y1), w: x1 - x0, h: y1 - y0 };
+    });
+    const implicit = toArray(cs.meta.implicit).map((p) => p - 1);
+    const metal = toArray(cs.meta.metal).filter((r) => Array.isArray(r)).map(([x0, y0, x1, y1]) => {
+        const [a0, b0] = toPx(x0, y1);
+        const [a1, b1] = toPx(x1, y0);
+        return { x0: a0, y0: b0, x1: a1, y1: b1 };
+    });
+
+    const img = withRaster ? canvas.getContext('2d').createImageData(W, H) : null;
     return {
-        W, H, dpr, scale, nv, bases, px, py, img, outlines, ports,
+        W, H, dpr, scale, nv, bases, px, py, img, outlines, ports, labels, implicit, metal,
         npix, pixList: Int32Array.from(pixList), tri: Int32Array.from(tri), wts: Float32Array.from(wts),
         values: new Float64Array(nv),
     };
@@ -159,25 +198,117 @@ export function drawField(canvas, L, lut, vmin, vmax, colors) {
         data[p+3] = 255;
     }
     ctx.putImageData(L.img, 0, 0);
+    drawMetal(ctx, L, colors);
+    drawPorts(ctx, L, colors);
+}
 
-    // Patch outlines: interfaces and walls
-    ctx.lineWidth = 1*L.dpr;
-    ctx.strokeStyle = colors.outline;
-    ctx.setLineDash([3*L.dpr, 3*L.dpr]);
-    for (const pts of L.outlines) {
-        ctx.beginPath();
-        pts.forEach((p, k) => (k === 0 ? ctx.moveTo(L.px[p], L.py[p]) : ctx.lineTo(L.px[p], L.py[p])));
-        ctx.closePath();
-        ctx.stroke();
+// Metal plates of the iris, at least 3 pixels wide
+function drawMetal(ctx, L, colors) {
+    ctx.fillStyle = colors.ink;
+    for (const r of L.metal) {
+        const w = Math.max(r.x1 - r.x0, 3*L.dpr);
+        const xc = 0.5*(r.x0 + r.x1);
+        ctx.fillRect(xc - 0.5*w, r.y0, w, r.y1 - r.y0);
     }
-    ctx.setLineDash([]);
+}
 
+// Labels of the ports
+function drawPorts(ctx, L, colors) {
     ctx.fillStyle = colors.ink;
     ctx.font = `600 ${11*L.dpr}px system-ui, sans-serif`;
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.textAlign = L.ports[0].align || 'center';
     ctx.fillText('in', L.ports[0].x, L.ports[0].y);
+    ctx.textAlign = L.ports[1].align || 'center';
     ctx.fillText('out', L.ports[1].x, L.ports[1].y);
+}
+
+// Patches and mesh -----------------------------------------------------------
+
+// Draw the patches, with a color for each one, their numbers where they fit and
+// the implicit patches outlined in the accent color, and, with mesh = true, the
+// lines of the elements. With labels = false (a zoomed view), no numbers nor ports
+export function drawGeometry(canvas, L, cs, colors, mesh, labels = true) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, L.W, L.H);
+    const { px, py } = L;
+    const path = (pts, close = true) => {
+        ctx.beginPath();
+        pts.forEach((p, k) => (k === 0 ? ctx.moveTo(px[p], py[p]) : ctx.lineTo(px[p], py[p])));
+        if (close) {
+            ctx.closePath();
+        }
+    };
+
+    ctx.globalAlpha = 0.35;
+    L.outlines.forEach((pts, iptc) => {
+        path(pts);
+        ctx.fillStyle = PATCH_COLORS[iptc % PATCH_COLORS.length];
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Lines of the elements, every N_PTS_ELEM points of the grid of each patch
+    if (mesh) {
+        ctx.strokeStyle = colors.muted;
+        ctx.lineWidth = 0.7*L.dpr;
+        cs.vis.forEach((v, iptc) => {
+            const [mu, mv] = v.npts;
+            const o = L.bases[iptc];
+            for (let i = N_PTS_ELEM; i < mu-1; i += N_PTS_ELEM) {
+                const pts = [];
+                for (let j = 0; j < mv; j++) pts.push(o + i + mu*j);
+                path(pts, false);
+                ctx.stroke();
+            }
+            for (let j = N_PTS_ELEM; j < mv-1; j += N_PTS_ELEM) {
+                const pts = [];
+                for (let i = 0; i < mu; i++) pts.push(o + i + mu*j);
+                path(pts, false);
+                ctx.stroke();
+            }
+        });
+    }
+
+    ctx.strokeStyle = colors.ink;
+    ctx.lineWidth = 1.2*L.dpr;
+    for (const pts of L.outlines) {
+        path(pts);
+        ctx.stroke();
+    }
+    ctx.strokeStyle = colors.accent;
+    ctx.lineWidth = 2.5*L.dpr;
+    for (const iptc of L.implicit) {
+        path(L.outlines[iptc]);
+        ctx.stroke();
+    }
+    drawMetal(ctx, L, colors);
+
+    if (labels) {
+        ctx.fillStyle = colors.ink;
+        ctx.font = `600 ${10*L.dpr}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        L.labels.forEach((lb, iptc) => {
+            if (lb.w > 18*L.dpr && lb.h > 14*L.dpr && !L.implicit.includes(iptc)) {
+                ctx.fillText(String(iptc + 1), lb.x, lb.y);
+            }
+        });
+        // One label above the implicit patches
+        if (L.implicit.length > 0) {
+            let x0 = Infinity, x1 = -Infinity, y0 = Infinity;
+            for (const iptc of L.implicit) {
+                const lb = L.labels[iptc];
+                x0 = Math.min(x0, lb.x - 0.5*lb.w);
+                x1 = Math.max(x1, lb.x + 0.5*lb.w);
+                y0 = Math.min(y0, lb.y - 0.5*lb.h);
+            }
+            ctx.fillStyle = colors.accent;
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(L.implicit.length > 1 ? 'implicit patches' : 'implicit patch', 0.5*(x0 + x1), y0 - 4*L.dpr);
+        }
+        drawPorts(ctx, L, colors);
+    }
 }
 
 // Time series ----------------------------------------------------------------
@@ -222,7 +353,7 @@ export function drawChart(canvas, dpr, axes, series, colors) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     const xstep = niceStep(axes.xmax/5);
-    for (let x = 0; x <= axes.xmax + 1e-9; x += xstep) {
+    for (let x = 0; x <= axes.xmax - 0.5*xstep; x += xstep) {
         ctx.fillText(String(Math.round(x)), X(x), H - m.b + 5*dpr);
     }
     ctx.textAlign = 'right';
