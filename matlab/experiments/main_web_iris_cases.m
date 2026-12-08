@@ -49,7 +49,7 @@ data_folder = fullfile('..', '..', 'data');
 % 5) PARAMETERS OF THE SWEEP
 angles  = [0 90 180];
 degrees = [2 3 4];
-h_list  = [1/2 1/4 1/8];
+h_list  = [1/4 1/8 1/16];
 thick   = [0.02 0.05 0.15];
 if exist('angles_run', 'var')
     angles  = angles_run;

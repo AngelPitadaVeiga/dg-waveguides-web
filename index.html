@@ -149,7 +149,7 @@
     <div id="bend-ctls">
       <div class="ctl">
         <label for="angle">Bend angle <output id="angle-out"></output></label>
-        <input type="range" id="angle" min="10" max="180" step="10" value="90">
+        <input type="range" id="angle" min="45" max="180" step="45" value="90">
       </div>
       <div class="ctl" id="radius-ctl">
         <div class="lbl">Inner radius of the bend</div>
@@ -200,9 +200,10 @@
       <div class="ctl">
         <div class="lbl">Element size h</div>
         <div class="seg" role="group" aria-label="Element size">
-          <button type="button" data-h="2" aria-pressed="false">1/2</button>
+
           <button type="button" data-h="4" aria-pressed="true">1/4</button>
           <button type="button" data-h="8" aria-pressed="false">1/8</button>
+          <button type="button" data-h="16" aria-pressed="false">1/16</button>
         </div>
       </div>
       <div class="ctl">

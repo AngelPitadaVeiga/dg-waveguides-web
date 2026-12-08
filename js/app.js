@@ -385,8 +385,8 @@ function syncOutputs() {
     $('scheme-ctl').hidden = !iris;
     $('mesh-fixed').hidden = !iris;
     // With the iris: angles 90 and 180 and the inner radius 1
-    $('angle').min  = iris ? 90 : 10;
-    $('angle').step = iris ? 90 : 10;
+    $('angle').min  = iris ? 90 : 45;
+    $('angle').step = iris ? 90 : 45;
     $('radius-ctl').classList.toggle('disabled', iris);
     $('radius-ctl').querySelectorAll('button').forEach((b) => { b.disabled = iris; });
     $('radius-hint').hidden = !iris;

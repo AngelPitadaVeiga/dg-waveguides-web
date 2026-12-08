@@ -66,10 +66,10 @@ definite, preconditioned by their mass matrix M.
 
 ## Cases
 
-All the cases have the element sizes h = 1/2, 1/4, 1/8 and the degrees p = 2, 3 and 4.
+All the cases have the element sizes h = 1/4, 1/8, 1/16 and the degrees p = 2, 3 and 4.
 
 - Straight guide of length 8, split in 4 patches.
-- Guides with a bend of 10 to 180 degrees, every 10 degrees, and inner radius 0.25, 1 or 2,
+- Guides with a bend of 45, 90, 135 or 180 degrees and inner radius 0.25, 1 or 2,
   between two straight feeds of length 4. The bend is split in patches of at most 90 degrees.
 - Straight guide and guides with a bend of 90 and 180 degrees and inner radius 1, with one
   iris in the middle of an entry feed of length 4, plates of thickness 0.02, 0.05 or 0.15 and
@@ -77,8 +77,8 @@ All the cases have the element sizes h = 1/2, 1/4, 1/8 and the degrees p = 2, 3 
 
 For each case and both discretizations, `max_time_step_<hodge>` computes the largest stable time step for several
 weights α of the upwind penalties (α = 0 is the centered flux), from the spectral radius of
-the amplification matrix of the leapfrog step with the terms of the ports. In the guides
-with the iris, larger, `max_time_step_li_<hodge>` finds it for the leapfrog and the locally
+the amplification matrix of the leapfrog step with the terms of the ports, in the guides
+without iris with h = 1/4. In the others, larger, `max_time_step_li_<hodge>` finds it for the leapfrog and the locally
 implicit schemes (the latter only with the centered flux) from the growth of the energy in 600 steps from random initial data. The page interpolates these tables, and the time step is chosen as a fraction of them.
 
 ## Regenerating the data

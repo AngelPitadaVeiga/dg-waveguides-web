@@ -1,14 +1,14 @@
 % Cases of the web page: straight guide and guides with a bend of several angles
-% and inner radii, with the element sizes 1/2, 1/4 and 1/8 and the degrees 2, 3
-% and 4. For each case the matrices of
+% and inner radii, with the element sizes 1/4, 1/8 and 1/16 and the degrees 2,
+% 3 and 4. For each case the matrices of
 % the time loop of the varstar and of the star schemes, the data to plot the
 % fields and the largest stable time step of both schemes for several weights
 % of the upwind penalties (0 for the centered flux), from the spectral radius of
-% the step with h = 1/2 and 1/4 and from the growth of the energy with h = 1/8,
+% the step with h = 1/4 and from the growth of the energy with h = 1/8 and 1/16,
 % larger, are written to
-% ../../data/case_<id>.bin. The degrees, the inner radii and the element sizes
-% of the sweep can be given in the variables deg_run, radii_run and h_run before
-% running the script, to split it in several MATLAB sessions; the straight guide
+% ../../data/case_<id>.bin. The degrees, the inner radii, the element sizes and
+% the angles of the sweep can be given in the variables deg_run, radii_run,
+% h_run and angles_run before running the script, to split it in several MATLAB sessions; the straight guide
 % goes with the radius 1.
 
 if ~exist('deg_run', 'var')
@@ -40,15 +40,16 @@ data_folder = fullfile('..', '..', 'data');
 
 % 5) PARAMETERS OF THE SWEEP
 % Straight guide and bends with every element size and degree
-h_list  = [1/2 1/4 1/8];
+h_list  = [1/4 1/8 1/16];
 degrees = [2 3 4];
-angles  = 10:10:180;
+angles  = 45:45:180;
 radii   = [0.25 1 2];
-h_spectral = [1/2 1/4];
+h_spectral = 1/4;
 if exist('deg_run', 'var')
     degrees = deg_run;
     radii   = radii_run;
     h_list  = h_run;
+    angles  = angles_run;
 end
 
 list = struct('angle', {}, 'r_in', {}, 'h', {}, 'deg', {});
