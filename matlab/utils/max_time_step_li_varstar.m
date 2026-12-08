@@ -2,9 +2,9 @@ function dt_max = max_time_step_li_varstar(web, part, upw_alpha, dt_start)
 %
 % Largest stable time step of the locally implicit varstar scheme of the 2D
 % waveguide (see li_step_2D_varstar), with the terms of the ports, for several
-% weights of the upwind penalties (upw_alpha = 0 is the centered flux), with
-% the partition of the patches part; without implicit patches, the scheme is
-% the leapfrog scheme. A time step is taken as stable if, from four random
+% weights of the upwind penalties (upw_alpha = 0 is the centered flux, the
+% only one of the locally implicit scheme), with the partition of the patches
+% part; without implicit patches, the scheme is the leapfrog scheme. A time step is taken as stable if, from four random
 % initial data, the energy 0.5*(D'*M1_dual*D + B'*M2_primal*B) of 150 steps
 % without sources, with the implicit systems solved to 1e-8, stays below 100
 % times its initial value: above the limit the spectral radius of the step

@@ -3,8 +3,9 @@ function [geometry, msh, spaces, output] = solver_waveguide_li_mp_2D_varstar(pro
 % Locally implicit DG solver (scheme of Dolean, Fahs, Fezoui and Lanteri) for
 % a 2D multipatch waveguide with an entry and an exit port, with the Hodge
 % operators discretized by the Hodge matrices ('varstar' scheme), as
-% solver_waveguide_li_mp_varstar of geopdes_phd in 2D, with the centered or
-% the upwind flux. It has the interface of solver_waveguide_transient_mp_2D_varstar,
+% solver_waveguide_li_mp_varstar of geopdes_phd in 2D, with the centered flux
+% (the upwind flux only without implicit patches, for the leapfrog scheme). It
+% has the interface of solver_waveguide_transient_mp_2D_varstar,
 % whose leapfrog scheme it advances in the explicit patches, and the
 % implicit patches are advanced with the Crank-Nicolson rule (see
 % li_step_2D_varstar). The ports must be on explicit patches. The guide
@@ -117,8 +118,8 @@ function [geometry, msh, spaces, output] = solver_waveguide_li_mp_2D_varstar(pro
     K0_dual_tp   = op_hodge_vector_assemble_mp(Xh2_primal, Xh0_dual,   msh, mod_v);
 
     % Interface matrices of the numerical flux, with the impedance eta = sqrt(mu/eps)
-    % in the averages of the traces, the upwind penalties for upw_alpha = 1, and the
-    % trace of H on the ports
+    % in the averages of the traces, the upwind penalties for upw_alpha = 1 (for
+    % the leapfrog scheme), and the trace of H on the ports
     eta = @(x, y, ind) sqrt(c_magn_perm(x, y, ind)./c_elec_perm(x, y, ind));
     [AE, AH, BE_1, BH_1] = flux_matrices(spaces, msh, interfaces, ext_boundaries, int_dofs_Xh1_primal, 'upwind', 1, 'varstar', eta);
     ports_ptc = cellfun(@(s1, s2) [s1 s2], port_bnd{1}, port_bnd{2}, 'UniformOutput', false);

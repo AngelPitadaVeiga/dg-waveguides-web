@@ -13,15 +13,15 @@
 </head>
 <body>
 <h1>Check of the JavaScript time loop against MATLAB</h1>
-<p>Runs the cases and the parameters of <code>tests/reference.json</code> (leapfrog scheme)
-and <code>tests/reference_li.json</code> (locally implicit scheme), written by
-<code>matlab/experiments/main_web_reference.m</code>, and compares the amplitudes on the
-ports, the energy and the final fields with those of
-<code>solver_waveguide_transient_mp_2D_varstar</code> and
-<code>solver_waveguide_li_mp_2D_varstar</code>.</p>
+<p>Runs the cases and the parameters of <code>tests/reference_&lt;scheme&gt;_&lt;hodge&gt;.json</code>
+(leapfrog and locally implicit schemes, varstar and star discretizations of the Hodge
+operators), written by <code>matlab/experiments/main_web_reference.m</code>, and compares
+the amplitudes on the ports, the energy and the final fields with those of
+<code>solver_waveguide_transient_mp_2D_&lt;hodge&gt;</code> and
+<code>solver_waveguide_li_mp_2D_&lt;hodge&gt;</code>.</p>
 <pre id="out">Running...</pre>
 <script type="module">
-import { loadCase, createSim, step } from '../js/varstar2d.js';
+import { loadCase, createSim, step } from '../js/dg2d.js';
 
 const out = document.getElementById('out');
 const lines = [];
@@ -37,11 +37,12 @@ function relErr(a, b) {
 }
 
 let ok = true;
-for (const file of ['reference.json', 'reference_li.json']) {
+for (const file of ['reference_leapfrog_varstar.json', 'reference_leapfrog_star.json',
+                    'reference_li_varstar.json', 'reference_li_star.json']) {
     const ref = await (await fetch(file)).json();
     const cs  = await loadCase('../data/' + ref.case_file);
     const u   = (t) => Math.sin(ref.omega*(t - ref.t0))*Math.exp(-(((t - ref.t0)/ref.sigma)**2));
-    const sim = createSim(cs, ref.time_step, ref.flux === 'upwind' ? ref.upw_alpha : 0, u, ref.scheme, ref.cg_tol);
+    const sim = createSim(cs, ref.time_step, ref.flux === 'upwind' ? ref.upw_alpha : 0, u, ref.scheme, ref.hodge, ref.cg_tol);
 
     const t0 = performance.now();
     for (let n = 0; n < ref.n_steps; n++) {
@@ -59,7 +60,7 @@ for (const file of ['reference.json', 'reference_li.json']) {
         ['E_end',   relErr(E_full, ref.E_end)],
         ['H_end',   relErr(sim.Hh, ref.H_end)],
     ];
-    log(`Case ${ref.case_file}, ${ref.scheme} scheme: nE = ${cs.nE}, nH = ${cs.nH}, ${ref.n_steps} steps in ${ms.toFixed(0)} ms (${(1000*ms/ref.n_steps).toFixed(1)} us per step)`);
+    log(`Case ${ref.case_file}, ${ref.scheme} ${ref.hodge} scheme: nE = ${cs.nE}, nH = ${cs.nH}, ${ref.n_steps} steps in ${ms.toFixed(0)} ms (${(1000*ms/ref.n_steps).toFixed(1)} us per step)`);
     if (ref.scheme === 'li') {
         log(`Conjugate gradient: ${(sim.iter_cg/ref.n_steps).toFixed(1)} iterations per step`);
     }

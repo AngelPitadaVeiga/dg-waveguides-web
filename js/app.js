@@ -3,7 +3,7 @@
 
 'use strict';
 
-import { loadCase, createSim, step, stableStep, evalFields } from './varstar2d.js';
+import { loadCase, createSim, step, stableStep, evalFields } from './dg2d.js';
 import { fieldLayout, makeColormap, drawField, drawGeometry, setupChart, drawChart } from './render.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,10 +12,12 @@ const $ = (id) => document.getElementById(id);
 const state = {
     geo: 'bend', angle: 90, r_in: '1', h: '4', deg: '3', iris: 'off', iris_d: 0.4, iris_t: '02', scheme: 'li',
     freq: 0.5, field: 'H',
-    flux: 'upwind', alpha: 1, cfl: 0.9, mesh: 'patches',
+    hodge: 'varstar', flux: 'upwind', alpha: 1, cfl: 0.9, mesh: 'patches',
 };
 const RUN_SECONDS = 9;      // wall time of a whole simulation
 const FRAME_BUDGET = 22;    // ms of computation per frame at 60 fps
+const COMPARE_SECONDS = 1.5; // wall time of varstar in the comparison of speed
+const COMPARE_MAX = 20;     // largest wall time of star in the comparison
 
 let cs = null;              // current case
 let sim = null;             // current simulation
@@ -26,6 +28,7 @@ let finished = false;
 let blown = false;
 let lastFrame = 0;
 let loadToken = 0;
+let comparing = false;
 const cache = new Map();
 
 // Incident wave and duration of the simulation -------------------------------
@@ -48,18 +51,20 @@ function incident() {
 }
 
 // With one or two irises, the bends have angles 90 and 180 and the inner
-// radius 1, and the straight guide h = 1/4 and p = 3
+// radius 1, and the straight guide h = 1/4. Only the straight guide without
+// iris has several element sizes
 function caseId() {
     const angle = state.geo === 'straight' ? 0 : state.angle;
+    const p = state.deg;
     if (state.iris !== 'off') {
         const n = state.iris === 'one' ? 1 : 2;
         const d = String(Math.round(100*state.iris_d)).padStart(2, '0');
-        return `a${String(angle).padStart(3, '0')}_r1_h4_p3_n${n}_t${state.iris_t}_d${d}`;
+        return `a${String(angle).padStart(3, '0')}_r1_h4_p${p}_n${n}_t${state.iris_t}_d${d}`;
     }
     if (state.geo === 'straight') {
-        return `a000_r1_h${state.h}_p${state.deg}`;
+        return `a000_r1_h${state.h}_p${p}`;
     }
-    return `a${String(angle).padStart(3, '0')}_r${state.r_in}_h4_p3`;
+    return `a${String(angle).padStart(3, '0')}_r${state.r_in}_h4_p${p}`;
 }
 
 // Colors ---------------------------------------------------------------------
@@ -170,13 +175,19 @@ function scheme() {
     return state.iris === 'off' ? 'leapfrog' : state.scheme;
 }
 
+// Weight of the upwind penalties: 0 for the centered flux, the only one of the
+// locally implicit scheme
+function upwAlpha() {
+    return scheme() === 'li' || state.flux !== 'upwind' ? 0 : state.alpha;
+}
+
 function newSim() {
     if (!cs) return;
-    const alpha = state.flux === 'upwind' ? state.alpha : 0;
-    const dt_stable = stableStep(cs.meta, alpha, scheme());
+    const alpha = upwAlpha();
+    const dt_stable = stableStep(cs.meta, alpha, scheme(), state.hodge);
     const time_step = state.cfl*dt_stable;
     const inc = incident();
-    sim = createSim(cs, time_step, alpha, inc.u, scheme());
+    sim = createSim(cs, time_step, alpha, inc.u, scheme(), state.hodge);
     running = false;
     finished = false;
     blown = false;
@@ -264,6 +275,71 @@ function start() {
     requestAnimationFrame(frame);
 }
 
+// Comparison of speed --------------------------------------------------------
+
+// Steps of a simulation, without drawing, up to the time t_end or to the wall
+// time given in seconds, in pieces that leave the page responsive; the wall
+// time of the steps, or null if the case changes meanwhile
+async function runSteps(s, t_end, seconds) {
+    let wall = 0;
+    while (s.n*s.time_step < t_end && wall < 1000*seconds) {
+        const t0 = performance.now();
+        while (s.n*s.time_step < t_end && performance.now() - t0 < 40) {
+            step(s);
+        }
+        wall += performance.now() - t0;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (s.cs !== cs) return null;
+    }
+    return wall;
+}
+
+// The same simulation with both discretizations of the Hodge operators, each
+// with its own stable time step: varstar for COMPARE_SECONDS of wall time, and
+// star up to the same time t, or for COMPARE_MAX seconds at most and then
+// extrapolated with its time per step
+async function compare() {
+    if (!cs || comparing) return;
+    comparing = true;
+    running = false;
+    updateButton();
+    $('compare').disabled = true;
+    const out = $('compare-out');
+    const inc = incident();
+    const alpha = upwAlpha();
+    const cfl = Math.min(state.cfl, 0.95);
+    const res = {};
+    for (const hodge of ['varstar', 'star']) {
+        out.textContent = `Running ${hodge}…`;
+        const dt = cfl*stableStep(cs.meta, alpha, scheme(), hodge);
+        const s = createSim(cs, dt, alpha, inc.u, scheme(), hodge);
+        const t_end = hodge === 'varstar' ? inc.T : res.varstar.t;
+        const wall = await runSteps(s, t_end, hodge === 'varstar' ? COMPARE_SECONDS : COMPARE_MAX);
+        if (wall === null) {
+            out.textContent = '';
+            break;
+        }
+        const steps = hodge === 'varstar' ? s.n : Math.ceil(t_end/dt - 1e-9);
+        const ms = wall/s.n;
+        res[hodge] = { t: s.n*dt, steps, ms, total: ms*steps, cg: s.li ? s.iter_cg/s.n : null, partial: s.n < steps };
+    }
+    if (res.star) {
+        const { varstar: v, star: st } = res;
+        const li = v.cg !== null;
+        const fmt = (ms) => (ms < 1 ? ms.toFixed(2) : ms.toFixed(1));
+        const row = (name, r) => `<tr><td>${name}</td><td>${r.steps}</td><td>${fmt(r.ms)} ms</td>`
+            + `<td>${(r.total/1000).toFixed(1)} s${r.partial ? '*' : ''}</td>${li ? `<td>${r.cg.toFixed(1)}</td>` : ''}</tr>`;
+        out.innerHTML = `Simulation up to t = ${v.t.toFixed(1)}, without drawing:`
+            + `<table><tr><th></th><th>Steps</th><th>Per step</th><th>Total</th>${li ? '<th>CG it./step</th>' : ''}</tr>`
+            + row('varstar', v) + row('star', st) + '</table>'
+            + (st.total >= v.total ? `<b>varstar is ${(st.total/v.total).toFixed(1)} times faster.</b>`
+                                   : `<b>star is ${(v.total/st.total).toFixed(1)} times faster.</b>`)
+            + (st.partial ? ' <span class="muted">*Estimated from the first steps of star.</span>' : '');
+    }
+    $('compare').disabled = false;
+    comparing = false;
+}
+
 async function selectCase() {
     const id = caseId();
     const token = ++loadToken;
@@ -318,16 +394,21 @@ function syncOutputs() {
     $('scheme-ctl').hidden = !iris;
     $('mesh-fixed').hidden = state.geo === 'straight' && !iris;
     $('mesh-fixed').innerHTML = iris
-        ? 'Element size h = 1/4 along the feeds and 1/8 across, refined around the irises, and degree p = 3.'
-        : 'Element size h = 1/4 and degree p = 3 (choose them in the straight guide without iris).';
+        ? 'Element size h = 1/4 along the feeds and 1/8 across, refined around the irises.'
+        : 'Element size h = 1/4 (choose it in the straight guide without iris).';
     // With the irises: angles 90 and 180 and the inner radius 1
     $('angle').min  = iris ? 90 : 10;
     $('angle').step = iris ? 90 : 10;
     $('radius-ctl').classList.toggle('disabled', iris);
     $('radius-ctl').querySelectorAll('button').forEach((b) => { b.disabled = iris; });
     $('radius-hint').hidden = !iris;
-    $('alpha-ctl').classList.toggle('disabled', state.flux !== 'upwind');
-    $('alpha').disabled = state.flux !== 'upwind';
+    // The locally implicit scheme only has the centered flux
+    const li = scheme() === 'li';
+    $('flux-ctl').classList.toggle('disabled', li);
+    $('flux-ctl').querySelectorAll('button').forEach((b) => { b.disabled = li; });
+    $('flux-hint').hidden = !li;
+    $('alpha-ctl').classList.toggle('disabled', li || state.flux !== 'upwind');
+    $('alpha').disabled = li || state.flux !== 'upwind';
 }
 
 // The irises need the angles 90 or 180 and the inner radius 1
@@ -344,7 +425,8 @@ bindSeg('thick', 'iris_t', selectCase);
 bindSeg('r', 'r_in', selectCase);
 bindSeg('h', 'h', selectCase);
 bindSeg('p', 'deg', selectCase);
-bindSeg('scheme', 'scheme', restart);
+bindSeg('scheme', 'scheme', () => { syncOutputs(); restart(); });
+bindSeg('hodge', 'hodge', restart);
 bindSeg('flux', 'flux', () => { syncOutputs(); restart(); });
 bindSeg('field', 'field', () => { updateColorbar(); draw(); });
 bindSeg('mesh', 'mesh', drawPatches);
@@ -364,6 +446,7 @@ $('run').addEventListener('click', () => {
     }
 });
 $('reset').addEventListener('click', () => newSim());
+$('compare').addEventListener('click', compare);
 
 function retheme() {
     cmaps = colormaps();

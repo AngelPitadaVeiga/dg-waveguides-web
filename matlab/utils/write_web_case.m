@@ -1,20 +1,26 @@
-function write_web_case(file_name, web, vis, meta)
+function write_web_case(file_name, web, vis, meta, web_star)
 %
 % Write one case of the web page to a binary file: a uint32 with the length of
 % a JSON header, the header, padded with spaces to a multiple of 8 bytes, and
 % the arrays, little endian. The header contains meta, the sizes of the
 % vectors, the list of arrays with their type, offset (in bytes, from the end
 % of the header) and length, the sparse matrices in CSR format (row pointers,
-% columns and values, zero based), the univariate Hodge matrices (dense, by
-% columns), the visualization data of each patch and, for the locally implicit
-% scheme, the offsets of the dofs of every patch and the partition of the patches.
+% columns and values, zero based; only the upper triangle of the symmetric mass
+% matrices, marked with sym = 1), the univariate Hodge matrices (dense, by
+% columns), the visualization data of each patch, for the locally implicit
+% scheme the offsets of the dofs of every patch and the partition of the
+% patches, and the matrices of the star scheme that differ from those of the
+% varstar scheme (star_M1_primal, star_M0_dual and star_AH; star_AE is
+% -star_AH').
 %
-%   write_web_case(file_name, web, vis, meta)
+%   write_web_case(file_name, web, vis, meta, web_star)
 %
-% web:  output.web of solver_waveguide_transient_mp_2D_varstar or of
-%       solver_waveguide_li_mp_2D_varstar
-% vis:  output of web_vis_data
-% meta: structure with the data of the case, written as is in the header
+% web:      output.web of solver_waveguide_transient_mp_2D_varstar or of
+%           solver_waveguide_li_mp_2D_varstar
+% vis:      output of web_vis_data
+% meta:     structure with the data of the case, written as is in the header
+% web_star: output.web of solver_waveguide_transient_mp_2D_star or of
+%           solver_waveguide_li_mp_2D_star, for the same case
 
     arrays = {};
     hdr = struct();
@@ -24,13 +30,24 @@ function write_web_case(file_name, web, vis, meta)
     hdr.nD = size(web.D0_dual, 1);
     hdr.nB = size(web.D1_primal, 1);
 
-    % Sparse matrices and vectors of the time loop
-    names = {'D0_dual', 'M1_dual', 'D1_primal', 'M2_primal', 'AE', 'AH', 'BE', 'BH', 'BE_ports'};
+    % Sparse matrices and vectors of the time loop, of both schemes, and the
+    % symmetric ones by their upper triangle
+    names = {'D0_dual', 'M1_dual', 'D1_primal', 'M2_primal', 'AE', 'AH', 'BE', 'BH', 'BE_ports', ...
+             'star_M1_primal', 'star_M0_dual', 'star_AH'};
+    sym   = {'M1_dual', 'M2_primal', 'star_M1_primal', 'star_M0_dual'};
     for k = 1:numel(names)
-        A = web.(names{k});
+        if strncmp(names{k}, 'star_', 5)
+            A = web_star.(names{k}(6:end));
+        else
+            A = web.(names{k});
+        end
+        op_sym = any(strcmp(names{k}, sym));
+        if op_sym
+            A = triu(A);
+        end
         [col, row, val] = find(A.');
         rowptr = [0; cumsum(accumarray(row(:), 1, [size(A, 1), 1]))];
-        hdr.sparse.(names{k}) = struct('nrows', size(A, 1), 'ncols', size(A, 2));
+        hdr.sparse.(names{k}) = struct('nrows', size(A, 1), 'ncols', size(A, 2), 'sym', op_sym);
         arrays(end+1, :) = {[names{k} '.rowptr'], 'int32', rowptr};
         arrays(end+1, :) = {[names{k} '.col'], 'int32', col - 1};
         arrays(end+1, :) = {[names{k} '.val'], 'float64', val};

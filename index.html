@@ -88,6 +88,10 @@
   .ctl output { font-variant-numeric: tabular-nums; color: var(--muted); }
   .ctl .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
   .ctl.disabled { opacity: .45; }
+  #compare { margin-top: 10px; padding: 8px 14px; }
+  #compare-out table { border-collapse: collapse; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  #compare-out th, #compare-out td { padding: 2px 10px 2px 0; text-align: right; font-size: 13px; }
+  #compare-out td:first-child { text-align: left; font-weight: 600; }
   input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
   @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
@@ -169,7 +173,7 @@
     <div id="iris-ctls" hidden>
       <div class="ctl">
         <label for="iris-d">Window between the plates <output id="iris-out"></output></label>
-        <input type="range" id="iris-d" min="0.2" max="0.7" step="0.1" value="0.4">
+        <input type="range" id="iris-d" min="0.2" max="0.6" step="0.2" value="0.4">
         <div class="hint">The plates are as high as (1 − window)/2.</div>
       </div>
       <div class="ctl">
@@ -197,26 +201,35 @@
 
   <section class="card" aria-label="Method">
     <h2>Method</h2>
-    <div id="straight-ctls" hidden>
-      <div class="row">
-        <div class="ctl">
-          <div class="lbl">Element size h</div>
-          <div class="seg" role="group" aria-label="Element size">
-            <button type="button" data-h="2" aria-pressed="false">1/2</button>
-            <button type="button" data-h="4" aria-pressed="true">1/4</button>
-            <button type="button" data-h="8" aria-pressed="false">1/8</button>
-          </div>
+    <div class="row">
+      <div class="ctl" id="straight-ctls" hidden>
+        <div class="lbl">Element size h</div>
+        <div class="seg" role="group" aria-label="Element size">
+          <button type="button" data-h="2" aria-pressed="false">1/2</button>
+          <button type="button" data-h="4" aria-pressed="true">1/4</button>
+          <button type="button" data-h="8" aria-pressed="false">1/8</button>
         </div>
-        <div class="ctl">
-          <div class="lbl">Degree p</div>
-          <div class="seg" role="group" aria-label="Degree">
-            <button type="button" data-p="2" aria-pressed="false">2</button>
-            <button type="button" data-p="3" aria-pressed="true">3</button>
-          </div>
+      </div>
+      <div class="ctl">
+        <div class="lbl">Degree p</div>
+        <div class="seg" role="group" aria-label="Degree">
+          <button type="button" data-p="2" aria-pressed="false">2</button>
+          <button type="button" data-p="3" aria-pressed="true">3</button>
+          <button type="button" data-p="4" aria-pressed="false">4</button>
         </div>
       </div>
     </div>
-    <p class="hint muted" id="mesh-fixed">Element size h = 1/4 and degree p = 3 (choose them in the straight guide).</p>
+    <p class="hint muted" id="mesh-fixed">Element size h = 1/4 (choose it in the straight guide without iris).</p>
+    <div class="ctl">
+      <div class="lbl">Hodge operators</div>
+      <div class="seg" role="group" aria-label="Hodge operators">
+        <button type="button" data-hodge="varstar" aria-pressed="true">varstar</button>
+        <button type="button" data-hodge="star" aria-pressed="false">star</button>
+      </div>
+      <div class="hint">star: the mass matrices of the patches, solved with a sparse Cholesky factorization at every step. varstar: Hodge matrices that are Kronecker products of 1D matrices, inverted one direction at a time.</div>
+      <button class="btn" id="compare" type="button">Compare speed</button>
+      <div class="hint" id="compare-out" aria-live="polite"></div>
+    </div>
     <div class="ctl" id="scheme-ctl" hidden>
       <div class="lbl">Time stepping</div>
       <div class="seg" role="group" aria-label="Time stepping">
@@ -225,12 +238,13 @@
       </div>
       <div class="hint">The window of the iris is a tiny patch. Leapfrog has to follow it with a tiny time step; the locally implicit scheme solves the window and its two neighbours implicitly, and keeps a much larger time step.</div>
     </div>
-    <div class="ctl">
+    <div class="ctl" id="flux-ctl">
       <div class="lbl">Numerical flux</div>
       <div class="seg" role="group" aria-label="Numerical flux">
         <button type="button" data-flux="centered" aria-pressed="false">Centered</button>
         <button type="button" data-flux="upwind" aria-pressed="true">Upwind</button>
       </div>
+      <div class="hint" id="flux-hint" hidden>The locally implicit scheme only uses the centered flux.</div>
     </div>
     <div class="ctl" id="alpha-ctl">
       <label for="alpha">Upwind weight α <output id="alpha-out"></output></label>
@@ -277,6 +291,9 @@
       <li><b>Resonate.</b> With two irises, look for the frequency at
         which the cavity between them lets almost all the power through, although each iris
         alone reflects much of it.</li>
+      <li><b>star or varstar?</b> Press <i>Compare speed</i>: the same simulation with both
+        discretizations of the Hodge operators. star has to solve with the mass matrices of
+        the patches at every step; varstar only with small 1D matrices.</li>
       <li><b>Centered or upwind?</b> The fields jump across the patch interfaces (see
         <i>Patches and mesh</i>). The upwind flux damps these jumps, but a larger α forces a
         smaller stable time step.</li>
@@ -295,9 +312,10 @@
     the outgoing TEM mode.</p>
     <p>The guide is split into patches (see <i>Patches and mesh</i>). On each patch, the fields are
     B-splines of degree p in the primal and dual discrete de Rham sequences of isogeometric
-    analysis, with the Hodge operators discretized by the Hodge matrices between both
-    sequences. The fields are discontinuous across the patch interfaces, which are coupled by
-    a centered or an upwind numerical flux. Time stepping: leapfrog, or, in the guide with the
+    analysis, with the Hodge operators discretized by the mass matrices of the patches (star)
+    or by Hodge matrices between both sequences that are Kronecker products of 1D matrices
+    (varstar). The fields are discontinuous across the patch interfaces, which are coupled by
+    a centered or an upwind numerical flux (the locally implicit scheme only uses the centered one). Time stepping: leapfrog, or, in the guide with the
     irises, the locally implicit scheme of Dolean, Fahs, Fezoui and Lanteri: leapfrog in every patch
     but the window of each iris and its two neighbours, which are advanced with the Crank–Nicolson
     rule, with their linear
