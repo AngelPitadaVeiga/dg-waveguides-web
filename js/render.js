@@ -121,6 +121,42 @@ export function fieldLayout(canvas, cs, cssWidth, maxHeight, view = null, withRa
         for (let j = mv-1; j >= 0; j--) pts.push(o + mu*j);
         return pts;
     });
+
+    // Walls of the guide: the sides of the patches that are neither on another
+    // patch (their midpoint lies on another side) nor a port (the side i = 0 of
+    // the first patch and the side i = mu-1 of the last one)
+    const sides = cs.vis.map((v, iptc) => {
+        const [mu, mv] = v.npts;
+        const o = bases[iptc];
+        const range = (n, f) => Array.from({ length: n }, (_, k) => f(k));
+        return [
+            range(mu, (i) => o + i),
+            range(mv, (j) => o + mu-1 + mu*j),
+            range(mu, (i) => o + i + mu*(mv-1)),
+            range(mv, (j) => o + mu*j),
+        ];
+    });
+    const distToPolyline = (x, y, pts) => {
+        let d = Infinity;
+        for (let k = 0; k + 1 < pts.length; k++) {
+            const ax = px[pts[k]], ay = py[pts[k]], bx = px[pts[k+1]], by = py[pts[k+1]];
+            const ex = bx - ax, ey = by - ay;
+            const t = Math.max(0, Math.min(1, ((x - ax)*ex + (y - ay)*ey)/(ex*ex + ey*ey || 1)));
+            d = Math.min(d, Math.hypot(ax + t*ex - x, ay + t*ey - y));
+        }
+        return d;
+    };
+    const lastPatch = cs.vis.length - 1;
+    const walls = [];
+    sides.forEach((ss, iptc) => {
+        ss.forEach((pts, iside) => {
+            if ((iptc === 0 && iside === 3) || (iptc === lastPatch && iside === 1)) return;
+            const m = pts[Math.floor(pts.length/2)];
+            const shared = sides.some((tt, jptc) => jptc !== iptc && tt.some((q) => distToPolyline(px[m], py[m], q) < 0.5*dpr));
+            if (!shared) walls.push(pts);
+        });
+    });
+
     const portLabel = (iptc, i, sgn) => {
         const v = cs.vis[iptc];
         const [mu, mv] = v.npts;
@@ -160,7 +196,7 @@ export function fieldLayout(canvas, cs, cssWidth, maxHeight, view = null, withRa
 
     const img = withRaster ? canvas.getContext('2d').createImageData(W, H) : null;
     return {
-        W, H, dpr, scale, nv, bases, px, py, img, outlines, ports, labels, implicit, metal,
+        W, H, dpr, scale, nv, bases, px, py, img, outlines, walls, ports, labels, implicit, metal,
         npix, pixList: Int32Array.from(pixList), tri: Int32Array.from(tri), wts: Float32Array.from(wts),
         values: new Float64Array(nv),
     };
@@ -198,8 +234,22 @@ export function drawField(canvas, L, lut, vmin, vmax, colors) {
         data[p+3] = 255;
     }
     ctx.putImageData(L.img, 0, 0);
+    drawWalls(ctx, L, colors);
     drawMetal(ctx, L, colors);
     drawPorts(ctx, L, colors);
+}
+
+// Metal walls of the guide, as thick lines
+function drawWalls(ctx, L, colors) {
+    ctx.strokeStyle = colors.ink;
+    ctx.lineWidth = 3*L.dpr;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const pts of L.walls) {
+        ctx.beginPath();
+        pts.forEach((p, k) => (k === 0 ? ctx.moveTo(L.px[p], L.py[p]) : ctx.lineTo(L.px[p], L.py[p])));
+        ctx.stroke();
+    }
 }
 
 // Metal plates of the iris, at least 3 pixels wide
@@ -282,6 +332,7 @@ export function drawGeometry(canvas, L, cs, colors, mesh, labels = true) {
         path(L.outlines[iptc]);
         ctx.stroke();
     }
+    drawWalls(ctx, L, colors);
     drawMetal(ctx, L, colors);
 
     if (labels) {
