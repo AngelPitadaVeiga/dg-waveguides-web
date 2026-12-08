@@ -322,7 +322,7 @@ export function setupChart(canvas, cssWidth, cssHeight) {
     return dpr;
 }
 
-// Draw series {x, y, color, dash, width, dots} on fixed axes [0, xmax] x [ymin, ymax]
+// Draw series {x, y, color, width} on fixed axes [0, xmax] x [ymin, ymax]
 export function drawChart(canvas, dpr, axes, series, colors) {
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
@@ -369,29 +369,16 @@ export function drawChart(canvas, dpr, axes, series, colors) {
         if (n === 0) continue;
         const stride = Math.max(1, Math.floor(n/(W/dpr)));
         ctx.strokeStyle = s.color;
-        ctx.fillStyle = s.color;
         ctx.lineWidth = (s.width || 1.5)*dpr;
-        ctx.setLineDash(s.dash ? s.dash.map((d) => d*dpr) : []);
-        if (s.dots) {
-            const every = Math.max(1, Math.round(n/(s.dots*axes.xmax/s.x[n-1])));
-            for (let k = 0; k < n; k += every) {
-                const yy = Math.max(axes.ymin - 1, Math.min(axes.ymax + 1, s.y[k]));
-                ctx.beginPath();
-                ctx.arc(X(s.x[k]), Y(yy), 1.8*dpr, 0, 2*Math.PI);
-                ctx.fill();
-            }
-        } else {
-            ctx.beginPath();
-            for (let k = 0; k < n; k += stride) {
-                const yy = Math.max(axes.ymin - 1, Math.min(axes.ymax + 1, s.y[k]));
-                if (k === 0) ctx.moveTo(X(s.x[k]), Y(yy));
-                else ctx.lineTo(X(s.x[k]), Y(yy));
-            }
-            ctx.stroke();
+        ctx.beginPath();
+        for (let k = 0; k < n; k += stride) {
+            const yy = Math.max(axes.ymin - 1, Math.min(axes.ymax + 1, s.y[k]));
+            if (k === 0) ctx.moveTo(X(s.x[k]), Y(yy));
+            else ctx.lineTo(X(s.x[k]), Y(yy));
         }
+        ctx.stroke();
     }
     ctx.restore();
-    ctx.setLineDash([]);
 }
 
 export function niceStep(x) {

@@ -1,6 +1,6 @@
 # dg-waveguides-web
 
-Web page that simulates electromagnetic pulses in 2D waveguides, a straight guide and guides
+Web page that simulates electromagnetic waves in 2D waveguides, a straight guide and guides
 with a bend, with or without irises, live in the browser, with the leapfrog isogeometric
 discontinuous Galerkin (DG) scheme with the `varstar` discretization of the Hodge operators,
 or with the locally implicit scheme in the guides with the iris, and the centered or the
@@ -12,10 +12,10 @@ case and runs the time loop, which is a line by line copy of the MATLAB solver: 
 assembly and no factorization of sparse matrices in the browser, because the Hodge matrices
 of the `varstar` scheme are Kronecker products of univariate matrices.
 
-The page, *Guide a wave*, shows the field in the guide, the signals on the ports and the
-energy. The incident wave is a
-modulated gaussian pulse or a continuous wave switched on by a ramp of four periods. The
-patches and the mesh of every case are drawn apart from the field, with a zoom on the
+The page, *Guide a wave*, shows the field in the guide and the energy in the guide, and at
+the end the power transmitted and reflected. The guide starts at rest and the incident wave
+is a continuous wave switched on by a ramp of four periods; the simulation starts with the
+button *Run*. The patches and the mesh of every case are drawn apart from the field, with a zoom on the
 window of the iris.
 
 Author: Angel Pita da Veiga Ramonde, Universidade de Santiago de Compostela. The page uses
@@ -28,8 +28,8 @@ Maxwell's equations in 2D (E<sub>x</sub>, E<sub>y</sub>, H<sub>z</sub>) in a par
 waveguide of width 1 with PEC walls, in vacuum. The guide is split into patches, conforming
 inside each patch and discontinuous across the interfaces. E is a primal 1-form, H a dual
 0-form, D a dual 1-form and B a primal 2-form. The ports carry the TEM mode, whose
-admittance does not depend on the frequency: the entry port injects a modulated gaussian
-pulse and both ports absorb the outgoing TEM mode.
+admittance does not depend on the frequency: the entry port injects the continuous
+wave and both ports absorb the outgoing TEM mode.
 
 An iris is a pair of PEC plates across the entry feed, which leave a window in the middle;
 two irises make a resonant cavity between them. The mesh is refined around the irises with

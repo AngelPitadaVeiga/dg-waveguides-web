@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Guide a Wave</title>
-<meta name="description" content="Electromagnetic pulses in 2D waveguides, simulated live in your browser with a leapfrog isogeometric discontinuous Galerkin scheme.">
+<meta name="description" content="Electromagnetic waves in 2D waveguides, simulated live in your browser with an isogeometric discontinuous Galerkin scheme.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 22 C9 22 10 10 16 10 S23 22 29 22' fill='none' stroke='%230b5c8e' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -18,10 +18,8 @@
     --accent: #8f0000;
     --accent-ink: #ffffff;
     --soft: #f6e7e5;
-    --s-inc: #9aa0aa;
     --s-out: #8f0000;
     --s-ref: #d0786f;
-    --s-ex: #1f2228;
     --warn: #8f0000;
   }
   @media (prefers-color-scheme: dark) {
@@ -34,17 +32,15 @@
       --accent: #ff7a70;
       --accent-ink: #16171b;
       --soft: #3a2221;
-      --s-inc: #8d9298;
       --s-out: #ff7a70;
       --s-ref: #e8b4b0;
-      --s-ex: #eceef2;
       --warn: #ff7a70;
     }
   }
   :root[data-theme="dark"] {
     --bg: #16171b; --card: #1f2127; --ink: #eceef2; --muted: #a3a8b4; --line: #343741;
     --accent: #ff7a70; --accent-ink: #16171b; --soft: #3a2221;
-    --s-inc: #8d9298; --s-out: #ff7a70; --s-ref: #e8b4b0; --s-ex: #eceef2; --warn: #ff7a70;
+    --s-out: #ff7a70; --s-ref: #e8b4b0; --warn: #ff7a70;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -86,7 +82,6 @@
   .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin-top: 6px; }
   .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
-  .legend span.dashed::before { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
   .ctl { margin: 14px 0; }
   .ctl:first-child { margin-top: 0; }
   .ctl label, .ctl .lbl { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; margin-bottom: 6px; }
@@ -120,7 +115,7 @@
     <button class="theme-toggle" id="theme" type="button" aria-label="Switch light or dark theme">Theme</button>
     <p class="kicker">Maxwell · isogeometric DG</p>
     <h1>Guide a wave</h1>
-    <p class="lead">A pulse of light enters a metallic waveguide and has to follow the bend, or to
+    <p class="lead">A wave of light enters a metallic waveguide and has to follow the bend, or to
     squeeze through an iris.
     The simulation runs live on your phone, with the same discontinuous Galerkin scheme
     used in our research codes.</p>
@@ -133,13 +128,7 @@
     <div class="readout"><span id="t-readout">t = <b>0.0</b></span><span id="dt-readout"></span></div>
     <div id="status" aria-live="polite"></div>
 
-    <div class="tabs">
-      <div class="seg" role="group" aria-label="Chart">
-        <button type="button" data-chart="ports" aria-pressed="true">Ports</button>
-        <button type="button" data-chart="energy" aria-pressed="false">Energy</button>
-      </div>
-    </div>
-    <canvas id="chart" role="img" aria-label="Time series"></canvas>
+    <canvas id="chart" role="img" aria-label="Energy in the guide"></canvas>
     <div class="legend" id="legend"></div>
   </section>
 
@@ -193,17 +182,9 @@
       </div>
     </div>
     <div class="ctl">
-      <div class="lbl">Incident wave</div>
-      <div class="seg" role="group" aria-label="Incident wave">
-        <button type="button" data-wave="pulse" aria-pressed="true">Pulse</button>
-        <button type="button" data-wave="cw" aria-pressed="false">Continuous</button>
-      </div>
-      <div class="hint">A short pulse, or a continuous wave switched on gradually, in four periods.</div>
-    </div>
-    <div class="ctl">
       <label for="freq">Frequency ω / ω<sub>c</sub> <output id="freq-out"></output></label>
       <input type="range" id="freq" min="0.2" max="0.75" step="0.05" value="0.5">
-      <div class="hint">ω<sub>c</sub> = π is the cutoff of the second mode of the guide: below it, only the TEM mode propagates.</div>
+      <div class="hint">The guide starts at rest and the continuous wave is switched on gradually, in four periods. ω<sub>c</sub> = π is the cutoff of the second mode of the guide: below it, only the TEM mode propagates.</div>
     </div>
     <div class="ctl">
       <div class="lbl">Field</div>
@@ -283,26 +264,26 @@
     <h2>What can you try?</h2>
     <ul class="try">
       <li><b>Tighten the bend.</b> Bends are surprisingly transparent for this wave: a wide
-        bend lets almost everything through, and even a tight 90° bend reflects only about 1%
-        of the energy back to the entry port (the orange curve, magnified ×10).</li>
+        bend lets almost everything through, and even a tight 90° bend reflects only a small
+        fraction of the power back to the entry port (see the message at the end).</li>
       <li><b>Change the frequency.</b> How much a tight bend reflects depends on the wavelength,
         compared with the width of the guide and the radius of the bend.</li>
       <li><b>Close the iris.</b> The iris is a pair of metal plates across the guide, before the
-        bend. A narrow window reflects most of the pulse; open it and more energy gets through.</li>
+        bend. A narrow window reflects most of the wave; open it and more energy gets through.</li>
       <li><b>Leapfrog or locally implicit?</b> With the iris, switch to leapfrog and compare the
         number of time steps: the thin window forces leapfrog to take several times more steps.</li>
-      <li><b>Filter.</b> With an iris, switch to the continuous wave: watch the standing wave in
+      <li><b>Filter.</b> With an iris, watch the standing wave in
         front of the iris, and change the frequency to see how much power gets through.</li>
-      <li><b>Resonate.</b> With two irises and the continuous wave, look for the frequency at
+      <li><b>Resonate.</b> With two irises, look for the frequency at
         which the cavity between them lets almost all the power through, although each iris
         alone reflects much of it.</li>
       <li><b>Centered or upwind?</b> The fields jump across the patch interfaces (see
         <i>Patches and mesh</i>). The upwind flux damps these jumps, but a larger α forces a
         smaller stable time step.</li>
       <li><b>Break it.</b> Push the time step above 1: the scheme blows up.</li>
-      <li><b>Straight guide.</b> Here the exact solution is known: the pulse travels
-        undistorted at the speed of light. Coarsen the mesh or lower the degree and watch the
-        numerical pulse fall behind.</li>
+      <li><b>Straight guide.</b> Here the wave travels undistorted at the speed of light and
+        nothing is reflected. Coarsen the mesh or lower the degree and watch the reflected power
+        grow.</li>
     </ul>
   </section>
 
@@ -310,7 +291,7 @@
     <h2>Model and method</h2>
     <p>Maxwell's equations in 2D (fields E<sub>x</sub>, E<sub>y</sub>, H<sub>z</sub>) in a
     parallel-plate waveguide of width 1 with perfectly conducting walls, in vacuum (speed of
-    light 1). The pulse is the TEM mode, injected through the entry port; both ports absorb
+    light 1). The incident wave is the TEM mode, injected through the entry port; both ports absorb
     the outgoing TEM mode.</p>
     <p>The guide is split into patches (see <i>Patches and mesh</i>). On each patch, the fields are
     B-splines of degree p in the primal and dual discrete de Rham sequences of isogeometric

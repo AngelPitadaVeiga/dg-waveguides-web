@@ -11,8 +11,8 @@ const $ = (id) => document.getElementById(id);
 // Parameters of the page
 const state = {
     geo: 'bend', angle: 90, r_in: '1', h: '4', deg: '3', iris: 'off', iris_d: 0.4, iris_t: '02', scheme: 'li',
-    wave: 'pulse', freq: 0.5, field: 'H',
-    flux: 'upwind', alpha: 1, cfl: 0.9, chart: 'ports', mesh: 'patches',
+    freq: 0.5, field: 'H',
+    flux: 'upwind', alpha: 1, cfl: 0.9, mesh: 'patches',
 };
 const RUN_SECONDS = 9;      // wall time of a whole simulation
 const FRAME_BUDGET = 22;    // ms of computation per frame at 60 fps
@@ -30,23 +30,15 @@ const cache = new Map();
 
 // Incident wave and duration of the simulation -------------------------------
 
-// Modulated gaussian pulse, or continuous wave switched on by a ramp of four
-// periods, of angular frequency omega; e_inc = int u^2 dt is the energy that
-// enters the guide (unit admittance and width), and T the final time
+// Continuous wave of angular frequency omega switched on from rest by a ramp of
+// four periods; e_inc = int u^2 dt is the energy that the incident wave carries
+// (unit admittance and width), and T the final time
 function incident() {
     const omega = state.freq*Math.PI;
     const len = cs ? cs.meta.len_axis : 8;
-    let u, T;
-    if (state.wave === 'pulse') {
-        const sigma = 8/omega;
-        const t0 = 3*sigma;
-        u = (t) => Math.sin(omega*(t - t0))*Math.exp(-(((t - t0)/sigma)**2));
-        T = 2*t0 + len + 6;
-    } else {
-        const Tr = 8*Math.PI/omega;
-        u = (t) => Math.sin(0.5*Math.PI*Math.min(t/Tr, 1))**2*Math.sin(omega*t);
-        T = Tr + 2*len + 10;
-    }
+    const Tr = 8*Math.PI/omega;
+    const u = (t) => Math.sin(0.5*Math.PI*Math.min(t/Tr, 1))**2*Math.sin(omega*t);
+    const T = Tr + 2*len + 10;
     let e_inc = 0;
     const n = 4000;
     for (let k = 0; k < n; k++) {
@@ -162,43 +154,14 @@ function draw() {
     const T = inc.T;
     $('t-readout').innerHTML = `t = <b>${(sim.n*sim.time_step).toFixed(1)}</b> / ${T.toFixed(1)}`;
 
-    // Chart
+    // Energy in the guide, with the energy of a wave of unit amplitude along the guide as reference
     const t = sim.t;
-    let series, axes, legend;
-    if (state.chart === 'ports') {
-        const tt = [], ui = [];
-        for (let k = 0; k <= 600; k++) {
-            tt.push(T*k/600);
-            ui.push(inc.u(T*k/600));
-        }
-        // The reflection of the bends is small, magnified ×10
-        const scale = state.iris === 'off' ? 10 : 1;
-        const refl = sim.c_entry.map((c, k) => scale*(c - inc.u(t[k])));
-        series = [
-            { x: tt, y: ui, color: css('--s-inc'), width: 1.5 },
-            { x: t, y: refl, color: css('--s-ref'), width: 2 },
-        ];
-        legend = [['Incident', '--s-inc'], [scale === 1 ? 'Reflected' : 'Reflected ×10', '--s-ref']];
-        if (state.geo === 'straight') {
-            const ex = tt.map((x) => inc.u(x - cs.meta.len_axis));
-            series.push({ x: tt, y: ex, color: css('--s-ex'), width: 1.2, dash: [4, 3] });
-            series.push({ x: t, y: sim.c_exit, color: css('--s-out'), dots: 140 });
-            legend.push(['Transmitted, exact', '--s-ex', true], ['Transmitted, numerical', '--s-out']);
-        } else {
-            series.push({ x: t, y: sim.c_exit, color: css('--s-out'), width: 2 });
-            legend.push(['Transmitted', '--s-out']);
-        }
-        axes = { xmax: T, ymin: -1.1, ymax: 1.1, yticks: [-1, 0, 1], yfmt: (y) => String(y) };
-    } else {
-        // At most the energy of the pulse, or of a wave of unit amplitude along the guide
-        const emax = 1.15*(state.wave === 'pulse' ? inc.e_inc : cs.meta.len_axis);
-        series = [{ x: t, y: sim.energy, color: css('--s-out'), width: 2 }];
-        legend = [['Discrete energy in the guide', '--s-out']];
-        axes = { xmax: T, ymin: 0, ymax: emax, yticks: [0, emax/2, emax], yfmt: (y) => y.toFixed(1) };
-    }
+    const emax = 1.15*Math.max(cs.meta.len_axis, ...sim.energy.filter((e) => e < 1e29));
+    const series = [{ x: t, y: sim.energy, color: css('--s-out'), width: 2 }];
+    const legend = [['Energy in the guide', '--s-out']];
+    const axes = { xmax: T, ymin: 0, ymax: emax, yticks: [0, emax/2, emax], yfmt: (y) => y.toFixed(1) };
     drawChart($('chart'), chartDpr, axes, series, col);
-    $('legend').innerHTML = legend.map(([name, c, dashed]) =>
-        `<span class="${dashed ? 'dashed' : ''}" style="--c: var(${c})">${name}</span>`).join('');
+    $('legend').innerHTML = legend.map(([name, c]) => `<span style="--c: var(${c})">${name}</span>`).join('');
 }
 
 // Simulation -----------------------------------------------------------------
@@ -233,24 +196,18 @@ function updateButton() {
     $('run').textContent = running ? '❚❚ Pause' : (finished || blown ? '↺ Replay' : (sim && sim.n > 0 ? '▶ Resume' : '▶ Run'));
 }
 
-// Message at the end: the energy that got out with the pulse, or the power
-// transmitted and reflected in the last two periods of the continuous wave
+// Message at the end: the power transmitted and reflected in the last two
+// periods of the continuous wave
 function summary(inc) {
-    let msg;
-    if (state.wave === 'pulse') {
-        const out = sim.c_exit.reduce((s, c) => s + c*c, 0)*sim.time_step;
-        msg = `Done: ${(100*out/inc.e_inc).toFixed(0)}% of the energy of the pulse got out.`;
-    } else {
-        const n0 = Math.max(0, sim.t.length - Math.round(4*Math.PI/(inc.omega*sim.time_step)));
-        let pu = 0, pr = 0, po = 0;
-        for (let k = n0; k < sim.t.length; k++) {
-            const u = inc.u(sim.t[k]);
-            pu += u*u;
-            pr += (sim.c_entry[k] - u)**2;
-            po += sim.c_exit[k]**2;
-        }
-        msg = `Done: ${(100*po/pu).toFixed(0)}% of the power gets through and ${(100*pr/pu).toFixed(0)}% is reflected.`;
+    const n0 = Math.max(0, sim.t.length - Math.round(4*Math.PI/(inc.omega*sim.time_step)));
+    let pu = 0, pr = 0, po = 0;
+    for (let k = n0; k < sim.t.length; k++) {
+        const u = inc.u(sim.t[k]);
+        pu += u*u;
+        pr += (sim.c_entry[k] - u)**2;
+        po += sim.c_exit[k]**2;
     }
+    let msg = `Done: ${(100*po/pu).toFixed(0)}% of the power gets through and ${(100*pr/pu).toFixed(1)}% is reflected.`;
     if (sim.li) {
         msg += ` The implicit patches took ${(sim.iter_cg/sim.n).toFixed(1)} conjugate gradient iterations per step.`;
     }
@@ -310,7 +267,7 @@ function start() {
 async function selectCase() {
     const id = caseId();
     const token = ++loadToken;
-    const wasRunning = running || !sim;
+    const wasRunning = running;
     running = false;
     let c = cache.get(id);
     if (!c) {
@@ -388,10 +345,8 @@ bindSeg('r', 'r_in', selectCase);
 bindSeg('h', 'h', selectCase);
 bindSeg('p', 'deg', selectCase);
 bindSeg('scheme', 'scheme', restart);
-bindSeg('wave', 'wave', restart);
 bindSeg('flux', 'flux', () => { syncOutputs(); restart(); });
 bindSeg('field', 'field', () => { updateColorbar(); draw(); });
-bindSeg('chart', 'chart', draw);
 bindSeg('mesh', 'mesh', drawPatches);
 
 $('angle').addEventListener('input', (e) => { state.angle = Number(e.target.value); syncOutputs(); selectCase(); });
@@ -428,7 +383,7 @@ window.addEventListener('resize', () => {
     resizeTimer = setTimeout(() => { layoutAll(); draw(); }, 150);
 });
 
-// Start with the default case, running
+// Default case, waiting for the button
 syncOutputs();
 updateColorbar();
 selectCase();
