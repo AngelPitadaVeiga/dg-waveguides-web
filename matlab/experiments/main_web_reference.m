@@ -3,7 +3,7 @@
 % modulated gaussian pulse: the guide with a bend of 90 degrees of the catalog,
 % computed with the leapfrog scheme of solver_waveguide_transient_mp_2D_<hodge>
 % with the upwind flux with upw_alpha = 0.7, and the straight guide with an
-% iris with a window of width 0.4, computed with the locally implicit scheme of
+% iris with a window of width 0.2, computed with the locally implicit scheme of
 % solver_waveguide_li_mp_2D_<hodge>, with the centered flux, the only one of
 % the locally implicit scheme. The amplitudes on the ports, the energy and the
 % final fields are written to ../../tests/reference_<scheme>_<hodge>.json.
@@ -50,7 +50,7 @@ output_data.op_energy = 1;
 hodges = {'varstar', 'star'};
 
 % Straight guide with one iris, for the locally implicit scheme
-iris = struct('iris_d', 0.4, 'iris_t', 0.02, 'iris_x', 2, 'feed_len', 4, 'iris_b', 1, 'iris_c', 0.3, ...
+iris = struct('iris_d', 0.2, 'iris_t', 0.02, 'iris_x', 2, 'feed_len', 4, 'iris_b', 1, 'iris_c', 0.3, ...
     'n_trap', 6, 'n_strip', 6, 'n_window', 2);
 geo_iris = struct('bend_angle', 0, 'r_in', 1, 'feed_len', 4, 'n_feed', 2, 'n_cross', 8, 'iris', iris);
 [srf_iris, nsub_iris, ports_iris, ~, info_iris] = guide_geometry(geo_iris, h);
@@ -80,14 +80,14 @@ for ih = 1:numel(hodges)
     problem_data.exit_port  = ports_iris(2, :);
     problem_data.time_end   = 30;
     method_data.nsub        = nsub_iris;
-    method_data.time_step   = 0.004;
+    method_data.time_step   = 0.003;
     method_data.flux        = 'centered';
     method_data.upw_alpha   = 0;
     method_data.implicit_patches = info_iris.implicit;
     method_data.cg_tol      = 1e-12;
 
     [~, ~, ~, output] = feval(['solver_waveguide_li_mp_2D_' hodge], problem_data, method_data, output_data);
-    write_reference(sprintf('reference_li_%s.json', hodge), 'case_a000_r1_h4_p3_n1_t02_d40.bin', 'li', hodge, ...
+    write_reference(sprintf('reference_li_%s.json', hodge), 'case_a000_r1_h4_p3_t02.bin', 'li', hodge, ...
         method_data, omega, sigma, t0, output);
     fprintf('%s: mean CG iterations of the locally implicit scheme %.1f\n', hodge, mean(output.iter_cg));
 end

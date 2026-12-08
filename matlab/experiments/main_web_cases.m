@@ -1,11 +1,15 @@
 % Cases of the web page: straight guide and guides with a bend of several angles
-% and inner radii, with the degrees 2, 3 and 4. For each case the matrices of
+% and inner radii, with the element sizes 1/2, 1/4 and 1/8 and the degrees 2, 3
+% and 4. For each case the matrices of
 % the time loop of the varstar and of the star schemes, the data to plot the
 % fields and the largest stable time step of both schemes for several weights
-% of the upwind penalties (0 for the centered flux) are written to
-% ../../data/case_<id>.bin. The degrees and the inner radii of the sweep can be
-% given in the variables deg_run and radii_run before running the script, to
-% split it in several MATLAB sessions; the straight guide goes with the radius 1.
+% of the upwind penalties (0 for the centered flux), from the spectral radius of
+% the step with h = 1/2 and 1/4 and from the growth of the energy with h = 1/8,
+% larger, are written to
+% ../../data/case_<id>.bin. The degrees, the inner radii and the element sizes
+% of the sweep can be given in the variables deg_run, radii_run and h_run before
+% running the script, to split it in several MATLAB sessions; the straight guide
+% goes with the radius 1.
 
 if ~exist('deg_run', 'var')
     clear
@@ -35,27 +39,28 @@ output_data.op_web = 1;
 data_folder = fullfile('..', '..', 'data');
 
 % 5) PARAMETERS OF THE SWEEP
-% Straight guide with every mesh and degree, and bends with h = 1/4 and every degree
-h_straight = [1/2 1/4 1/8];
+% Straight guide and bends with every element size and degree
+h_list  = [1/2 1/4 1/8];
 degrees = [2 3 4];
 angles  = 10:10:180;
 radii   = [0.25 1 2];
-h_def   = 1/4;
+h_spectral = [1/2 1/4];
 if exist('deg_run', 'var')
     degrees = deg_run;
     radii   = radii_run;
+    h_list  = h_run;
 end
 
 list = struct('angle', {}, 'r_in', {}, 'h', {}, 'deg', {});
 for deg = degrees
-    if any(radii == 1)
-        for h = h_straight
+    for h = h_list
+        if any(radii == 1)
             list(end+1) = struct('angle', 0, 'r_in', 1, 'h', h, 'deg', deg);
         end
-    end
-    for r_in = radii
-        for ang = angles
-            list(end+1) = struct('angle', ang, 'r_in', r_in, 'h', h_def, 'deg', deg);
+        for r_in = radii
+            for ang = angles
+                list(end+1) = struct('angle', ang, 'r_in', r_in, 'h', h, 'deg', deg);
+            end
         end
     end
 end
@@ -76,11 +81,20 @@ for icase = 1:numel(list)
     method_data.time_step  = 1;
     problem_data.time_end  = 1;
 
-    [geometry, ~, spaces, output] = solver_waveguide_transient_mp_2D_varstar(problem_data, method_data, output_data);
-    [~, ~, ~, output_star] = solver_waveguide_transient_mp_2D_star(problem_data, method_data, output_data);
+    if ismember(c.h, h_spectral)
+        [geometry, ~, spaces, output] = solver_waveguide_transient_mp_2D_varstar(problem_data, method_data, output_data);
+        [~, ~, ~, output_star] = solver_waveguide_transient_mp_2D_star(problem_data, method_data, output_data);
+        dt_max      = max_time_step_varstar(output.web, upw_alpha);
+        dt_max_star = max_time_step_star(output_star.web, upw_alpha);
+    else
+        % Locally implicit solvers without implicit patches, the leapfrog scheme
+        [geometry, ~, spaces, output] = solver_waveguide_li_mp_2D_varstar(problem_data, method_data, output_data);
+        [~, ~, ~, output_star] = solver_waveguide_li_mp_2D_star(problem_data, method_data, output_data);
+        web_s       = output_star.web;
+        dt_max      = max_time_step_li_varstar(output.web, output.web.part, upw_alpha, 0.01);
+        dt_max_star = max_time_step_li_star(web_s, web_s.dofs, web_s.part, upw_alpha, 0.01);
+    end
     vis = web_vis_data(geometry, spaces, nsub, n_pts_elem);
-    dt_max      = max_time_step_varstar(output.web, upw_alpha);
-    dt_max_star = max_time_step_star(output_star.web, upw_alpha);
 
     id = sprintf('a%03d_r%g_h%d_p%d', c.angle, c.r_in, round(1/c.h), c.deg);
     meta = struct('id', id, 'angle', c.angle, 'r_in', c.r_in, 'h', c.h, 'deg', c.deg, ...

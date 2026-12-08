@@ -94,7 +94,8 @@
   #compare-out td:first-child { text-align: left; font-weight: 600; }
   input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
-  @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+  .row > .ctl { margin-top: 0; }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr; } .row > .ctl + .ctl { margin-top: 14px; } }
   .bar-actions {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
@@ -117,7 +118,7 @@
 <main>
   <header>
     <button class="theme-toggle" id="theme" type="button" aria-label="Switch light or dark theme">Theme</button>
-    <p class="kicker">Maxwell · isogeometric DG</p>
+    <p class="kicker">Maxwell isogeometric DG</p>
     <h1>Guide a wave</h1>
     <p class="lead">A wave of light enters a metallic waveguide and has to follow the bend, or to
     squeeze through an iris.
@@ -157,25 +158,19 @@
           <button type="button" data-r="1" aria-pressed="true">Medium 1</button>
           <button type="button" data-r="2" aria-pressed="false">Wide 2</button>
         </div>
-        <div class="hint" id="radius-hint" hidden>With irises, the bend has inner radius 1 and angle 90° or 180°.</div>
+        <div class="hint" id="radius-hint" hidden>With the iris, the bend has inner radius 1 and angle 90° or 180°.</div>
       </div>
     </div>
     <div class="ctl">
       <div class="lbl">Iris</div>
       <div class="seg" role="group" aria-label="Iris">
         <button type="button" data-iris="off" aria-pressed="true">Without</button>
-        <button type="button" data-iris="one" aria-pressed="false">One</button>
-        <button type="button" data-iris="two" aria-pressed="false">Two</button>
+        <button type="button" data-iris="one" aria-pressed="false">With</button>
       </div>
-      <div class="hint">An iris is a pair of metal plates across the entry of the guide, with a window in the
-      middle. Two irises make a resonant cavity between them.</div>
+      <div class="hint">An iris is a pair of metal plates across the entry of the guide, with a window
+      of width 0.2 in the middle: the plates are 0.4 high.</div>
     </div>
     <div id="iris-ctls" hidden>
-      <div class="ctl">
-        <label for="iris-d">Window between the plates <output id="iris-out"></output></label>
-        <input type="range" id="iris-d" min="0.2" max="0.6" step="0.2" value="0.4">
-        <div class="hint">The plates are as high as (1 − window)/2.</div>
-      </div>
       <div class="ctl">
         <div class="lbl">Thickness of the plates</div>
         <div class="seg" role="group" aria-label="Thickness of the plates">
@@ -202,7 +197,7 @@
   <section class="card" aria-label="Method">
     <h2>Method</h2>
     <div class="row">
-      <div class="ctl" id="straight-ctls" hidden>
+      <div class="ctl">
         <div class="lbl">Element size h</div>
         <div class="seg" role="group" aria-label="Element size">
           <button type="button" data-h="2" aria-pressed="false">1/2</button>
@@ -219,14 +214,14 @@
         </div>
       </div>
     </div>
-    <p class="hint muted" id="mesh-fixed">Element size h = 1/4 (choose it in the straight guide without iris).</p>
+    <p class="hint muted" id="mesh-fixed" hidden>With the iris, h is the element size along the feeds: across the guide it is 1/8, and the mesh is refined around the iris.</p>
     <div class="ctl">
       <div class="lbl">Hodge operators</div>
       <div class="seg" role="group" aria-label="Hodge operators">
         <button type="button" data-hodge="varstar" aria-pressed="true">varstar</button>
         <button type="button" data-hodge="star" aria-pressed="false">star</button>
       </div>
-      <div class="hint">star: the mass matrices of the patches, solved with a sparse Cholesky factorization at every step. varstar: Hodge matrices that are Kronecker products of 1D matrices, inverted one direction at a time.</div>
+      <div class="hint">star: the mass matrices of the patches, solved by Gaussian elimination at every step. varstar: Hodge matrices that are Kronecker products of 1D matrices, inverted one direction at a time.</div>
       <button class="btn" id="compare" type="button">Compare speed</button>
       <div class="hint" id="compare-out" aria-live="polite"></div>
     </div>
@@ -282,15 +277,12 @@
         fraction of the power back to the entry port (see the message at the end).</li>
       <li><b>Change the frequency.</b> How much a tight bend reflects depends on the wavelength,
         compared with the width of the guide and the radius of the bend.</li>
-      <li><b>Close the iris.</b> The iris is a pair of metal plates across the guide, before the
-        bend. A narrow window reflects most of the wave; open it and more energy gets through.</li>
+      <li><b>Add the iris.</b> The iris is a pair of metal plates across the guide, before the
+        bend. Its narrow window reflects most of the wave.</li>
       <li><b>Leapfrog or locally implicit?</b> With the iris, switch to leapfrog and compare the
         number of time steps: the thin window forces leapfrog to take several times more steps.</li>
       <li><b>Filter.</b> With an iris, watch the standing wave in
         front of the iris, and change the frequency to see how much power gets through.</li>
-      <li><b>Resonate.</b> With two irises, look for the frequency at
-        which the cavity between them lets almost all the power through, although each iris
-        alone reflects much of it.</li>
       <li><b>star or varstar?</b> Press <i>Compare speed</i>: the same simulation with both
         discretizations of the Hodge operators. star has to solve with the mass matrices of
         the patches at every step; varstar only with small 1D matrices.</li>
@@ -316,8 +308,8 @@
     or by Hodge matrices between both sequences that are Kronecker products of 1D matrices
     (varstar). The fields are discontinuous across the patch interfaces, which are coupled by
     a centered or an upwind numerical flux (the locally implicit scheme only uses the centered one). Time stepping: leapfrog, or, in the guide with the
-    irises, the locally implicit scheme of Dolean, Fahs, Fezoui and Lanteri: leapfrog in every patch
-    but the window of each iris and its two neighbours, which are advanced with the Crank–Nicolson
+    iris, the locally implicit scheme of Dolean, Fahs, Fezoui and Lanteri: leapfrog in every patch
+    but the window of the iris and its two neighbours, which are advanced with the Crank–Nicolson
     rule, with their linear
     system solved by the conjugate gradient method.</p>
     <p class="muted">The matrices are assembled in MATLAB with

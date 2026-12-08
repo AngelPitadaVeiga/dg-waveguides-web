@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 
 // Parameters of the page
 const state = {
-    geo: 'bend', angle: 90, r_in: '1', h: '4', deg: '3', iris: 'off', iris_d: 0.4, iris_t: '02', scheme: 'li',
+    geo: 'bend', angle: 90, r_in: '1', h: '4', deg: '3', iris: 'off', iris_t: '02', scheme: 'li',
     freq: 0.5, field: 'H',
     hodge: 'varstar', flux: 'upwind', alpha: 1, cfl: 0.9, mesh: 'patches',
 };
@@ -50,21 +50,14 @@ function incident() {
     return { omega, u, T, e_inc };
 }
 
-// With one or two irises, the bends have angles 90 and 180 and the inner
-// radius 1, and the straight guide h = 1/4. Only the straight guide without
-// iris has several element sizes
+// With the iris, the bends have angles 90 and 180 and the inner radius 1
 function caseId() {
-    const angle = state.geo === 'straight' ? 0 : state.angle;
-    const p = state.deg;
+    const angle = String(state.geo === 'straight' ? 0 : state.angle).padStart(3, '0');
+    const hp = `h${state.h}_p${state.deg}`;
     if (state.iris !== 'off') {
-        const n = state.iris === 'one' ? 1 : 2;
-        const d = String(Math.round(100*state.iris_d)).padStart(2, '0');
-        return `a${String(angle).padStart(3, '0')}_r1_h4_p${p}_n${n}_t${state.iris_t}_d${d}`;
+        return `a${angle}_r1_${hp}_t${state.iris_t}`;
     }
-    if (state.geo === 'straight') {
-        return `a000_r1_h${state.h}_p${p}`;
-    }
-    return `a${String(angle).padStart(3, '0')}_r${state.r_in}_h4_p${p}`;
+    return `a${angle}_r${state.geo === 'straight' ? 1 : state.r_in}_${hp}`;
 }
 
 // Colors ---------------------------------------------------------------------
@@ -383,20 +376,15 @@ function restart() {
 
 function syncOutputs() {
     $('angle-out').textContent = state.angle + '°';
-    $('iris-out').textContent = state.iris_d.toFixed(1);
     $('alpha-out').textContent = state.alpha.toFixed(2);
     $('cfl-out').textContent = state.cfl.toFixed(2);
     $('freq-out').textContent = state.freq.toFixed(2);
     const iris = state.iris !== 'off';
     $('bend-ctls').hidden = state.geo !== 'bend';
     $('iris-ctls').hidden = !iris;
-    $('straight-ctls').hidden = state.geo !== 'straight' || iris;
     $('scheme-ctl').hidden = !iris;
-    $('mesh-fixed').hidden = state.geo === 'straight' && !iris;
-    $('mesh-fixed').innerHTML = iris
-        ? 'Element size h = 1/4 along the feeds and 1/8 across, refined around the irises.'
-        : 'Element size h = 1/4 (choose it in the straight guide without iris).';
-    // With the irises: angles 90 and 180 and the inner radius 1
+    $('mesh-fixed').hidden = !iris;
+    // With the iris: angles 90 and 180 and the inner radius 1
     $('angle').min  = iris ? 90 : 10;
     $('angle').step = iris ? 90 : 10;
     $('radius-ctl').classList.toggle('disabled', iris);
@@ -411,7 +399,7 @@ function syncOutputs() {
     $('alpha').disabled = li || state.flux !== 'upwind';
 }
 
-// The irises need the angles 90 or 180 and the inner radius 1
+// The iris needs the angles 90 or 180 and the inner radius 1
 function irisAngle() {
     if (state.iris !== 'off') {
         state.angle = Math.max(90, 90*Math.round(state.angle/90));
@@ -432,7 +420,6 @@ bindSeg('field', 'field', () => { updateColorbar(); draw(); });
 bindSeg('mesh', 'mesh', drawPatches);
 
 $('angle').addEventListener('input', (e) => { state.angle = Number(e.target.value); syncOutputs(); selectCase(); });
-$('iris-d').addEventListener('input', (e) => { state.iris_d = Number(e.target.value); syncOutputs(); selectCase(); });
 $('alpha').addEventListener('input', (e) => { state.alpha = Number(e.target.value); syncOutputs(); restart(); });
 $('cfl').addEventListener('input', (e) => { state.cfl = Number(e.target.value); syncOutputs(); restart(); });
 $('freq').addEventListener('input', (e) => { state.freq = Number(e.target.value); syncOutputs(); restart(); });

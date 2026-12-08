@@ -8,8 +8,8 @@
 // E and D are at integer times, H and B are staggered by half a time step (in
 // the locally implicit scheme, only in the explicit patches). The star scheme
 // has only E and H, and inverts the mass matrices M1_primal and M0_dual at
-// every step, as backslash in MATLAB: a sparse Cholesky factorization of each
-// of their blocks, with a fill reducing ordering, computed at every solution.
+// every step, as backslash in MATLAB: Gaussian elimination of each of their
+// blocks, with a fill reducing ordering, at every solution.
 
 'use strict';
 
@@ -285,9 +285,10 @@ function rcmOrder(A, b0, b1) {
 
 // Diagonal blocks [b0, b1) of a symmetric block diagonal matrix (the patches),
 // the reverse Cuthill-McKee ordering of each block, perm (new to old rows) and
-// inv (old to new rows), and the envelope of each reordered row: first column
-// of the lower triangle and offset of the row in the storage of the Cholesky
-// factor
+// inv (old to new rows), and the profile of each reordered row, which holds the
+// fill of the Gaussian elimination: from its first column, first, to the last
+// row whose first column is not after it, last (nondecreasing within the
+// block), with the offset pos of the row in the working storage
 function massSetup(A) {
     const { nrows, rowptr, col } = A;
     const blocks = [];
@@ -311,26 +312,41 @@ function massSetup(A) {
         });
     }
     const first = new Int32Array(nrows);
-    const pos = new Int32Array(nrows + 1);
     for (let i = 0; i < nrows; i++) {
         let f = i;
         for (let k = rowptr[perm[i]]; k < rowptr[perm[i]+1]; k++) {
             f = Math.min(f, inv[col[k]]);
         }
         first[i] = f;
-        pos[i+1] = pos[i] + i - f + 1;
+    }
+    const last = new Int32Array(nrows);
+    for (let i = 0; i < nrows; i++) {
+        last[i] = i;
+    }
+    for (let i = 0; i < nrows; i++) {
+        last[first[i]] = Math.max(last[first[i]], i);
+    }
+    for (const [b0, b1] of blocks) {
+        for (let i = b0 + 1; i < b1; i++) {
+            last[i] = Math.max(last[i], last[i-1]);
+        }
+    }
+    const pos = new Int32Array(nrows + 1);
+    for (let i = 0; i < nrows; i++) {
+        pos[i+1] = pos[i] + last[i] - first[i] + 1;
     }
     return {
-        A, blocks, perm, inv, first, pos,
-        L: new Float64Array(pos[nrows]), y: new Float64Array(nrows), sets: new WeakMap(),
+        A, blocks, perm, inv, first, last, pos,
+        W: new Float64Array(pos[nrows]), y: new Float64Array(nrows), sets: new WeakMap(),
     };
 }
 
 // x = A^{-1} r on the blocks inside the ranges [start, end) (all with ranges
-// null), as backslash in MATLAB: the Cholesky factorization of every reordered
-// block, computed from scratch at every solution
+// null), as backslash in MATLAB: Gaussian elimination of every reordered block
+// together with the right-hand side, from scratch at every solution, without
+// keeping any factor, and back substitution
 function massSolve(ms, r, x, ranges = null) {
-    const { A, perm, inv, first, pos, L, y } = ms;
+    const { A, perm, inv, first, last, pos, W, y } = ms;
     let blocks = ms.blocks;
     if (ranges !== null) {
         blocks = ms.sets.get(ranges);
@@ -340,43 +356,41 @@ function massSolve(ms, r, x, ranges = null) {
         }
     }
     for (const [b0, b1] of blocks) {
-        // Factorization, row by row
+        // Rows of the block and right-hand side
+        W.fill(0, pos[b0], pos[b1]);
         for (let i = b0; i < b1; i++) {
-            const fi = first[i];
-            const Li = pos[i] - fi;
-            L.fill(0, pos[i], pos[i+1]);
+            const Wi = pos[i] - first[i];
             for (let k = A.rowptr[perm[i]]; k < A.rowptr[perm[i]+1]; k++) {
-                const j = inv[A.col[k]];
-                if (j <= i) {
-                    L[Li + j] = A.val[k];
-                }
+                W[Wi + inv[A.col[k]]] = A.val[k];
             }
-            for (let j = fi; j <= i; j++) {
-                const Lj = pos[j] - first[j];
-                let sum = L[Li + j];
-                for (let k = Math.max(fi, first[j]); k < j; k++) {
-                    sum -= L[Li + k]*L[Lj + k];
+            y[i] = r[perm[i]];
+        }
+        // Elimination of the column k below the diagonal
+        for (let k = b0; k < b1; k++) {
+            const Wk = pos[k] - first[k];
+            const piv = W[Wk + k];
+            const lk = last[k];
+            for (let i = k + 1; i <= lk; i++) {
+                if (first[i] > k) continue;
+                const Wi = pos[i] - first[i];
+                const a = W[Wi + k];
+                if (a === 0) continue;
+                const l = a/piv;
+                for (let j = k + 1; j <= lk; j++) {
+                    W[Wi + j] -= l*W[Wk + j];
                 }
-                L[Li + j] = j < i ? sum/L[Lj + j] : Math.sqrt(sum);
+                y[i] -= l*y[k];
             }
         }
-        // L z = P r and L' y = z, x = P' y
-        for (let i = b0; i < b1; i++) {
-            const Li = pos[i] - first[i];
-            let sum = r[perm[i]];
-            for (let k = first[i]; k < i; k++) {
-                sum -= L[Li + k]*y[k];
-            }
-            y[i] = sum/L[Li + i];
-        }
+        // Back substitution
         for (let i = b1 - 1; i >= b0; i--) {
-            const Li = pos[i] - first[i];
-            y[i] /= L[Li + i];
-            const yi = y[i];
-            for (let k = first[i]; k < i; k++) {
-                y[k] -= L[Li + k]*yi;
+            const Wi = pos[i] - first[i];
+            let s = y[i];
+            for (let j = i + 1; j <= last[i]; j++) {
+                s -= W[Wi + j]*y[j];
             }
-            x[perm[i]] = yi;
+            y[i] = s/W[Wi + i];
+            x[perm[i]] = y[i];
         }
     }
     return x;
